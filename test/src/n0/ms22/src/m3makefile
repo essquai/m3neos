@@ -1,0 +1,6 @@
+import ("neocore")
+import ("neolib")
+import ("neonet")
+implementation ("Main")
+build_standalone()
+program ("ms22")

@@ -1013,17 +1013,115 @@ PROCEDURE EnableSwitching () =
     RETURN (-1);
   END WaitProcess;
 
-<*NOWARN*>PROCEDURE IOWait (fd: CARDINAL; read: BOOLEAN; timeoutInterval: LONGREAL): WaitResult =
+(*---------------------------------------------------------------- I/O wait ---*)
+(* IOWait and IOAlertWait ask the I/O reactor (nior.c) whether a descriptor is ready.
+   The reactor is one thread, forked on first use, that lives deferred in poll() for
+   the life of the program.  It answers by storing a result in the waiter's node and
+   signalling the waiter's own threadSyn, so waiting here has the shape of AlertPause:
+   take threadSyn, loop on a predicate, RTSync.Wait.  Deadlines ride the timed wait,
+   not the host poll.  The node lives in untraced memory; nothing here hands the
+   reactor a traced object. *)
+
+TYPE
+  IOReactor = Closure OBJECT OVERRIDES apply := IOReactorApply END;
+
+VAR reactorThread : T := NIL;       (* diagnostics only; never read by the waiters *)
+
+PROCEDURE IOReactorApply (<*UNUSED*> self: IOReactor): REFANY =
+(* Goes deferred inside ior_loop and never comes back. *)
   BEGIN
-    (* TODO: I/O multiplexing *)
-    RETURN WaitResult.Error;
+    ior_loop();
+    RETURN NIL;
+  END IOReactorApply;
+
+PROCEDURE IOResult (code: IoState): WaitResult =
+  BEGIN
+    CASE code OF
+    | IoState.IoReady   => RETURN WaitResult.Ready;
+    | IoState.IoError   => RETURN WaitResult.Error;
+    | IoState.IoFDError => RETURN WaitResult.FDError;
+    ELSE           RETURN WaitResult.Timeout;
+    END;
+  END IOResult;
+
+PROCEDURE IOWaitCore (fd: CARDINAL; read: BOOLEAN; timeout: LONGREAL;
+                      alertable: BOOLEAN; VAR alerted: BOOLEAN): WaitResult =
+(* "timeout" < 0 waits forever, 0 tests once.  "alerted" says an alert ended the wait;
+   it is only ever set when "alertable". *)
+  VAR
+    t        := Self();
+    write    : int := ORD(NOT read);
+    node     : ADDRESS;
+    res      : IoState := IoState.IoNone;
+    t0, left : LONGREAL;
+    stop     := FALSE;
+  BEGIN
+    alerted := FALSE;
+
+    IF timeout = 0.0D0 THEN
+      (* one inline test, never the reactor *)
+      IF alertable THEN
+        thread_lock(t.axis.threadSyn);
+        alerted := t.alerted;
+        t.alerted := FALSE;
+        RTSync.Unlock(t.axis.threadSyn);
+        IF alerted THEN RETURN WaitResult.Timeout END;
+      END;
+      RETURN IOResult(ior_probe(fd, write));
+    END;
+
+    node := ior_add(fd, write, t.axis.threadSyn);
+    IF node = NIL THEN RETURN WaitResult.Error END;       (* no pipe, no memory *)
+
+    (* The first caller starts the reactor.  It may already be answering: the node is
+       in the table, and the wake pipe has a byte for it. *)
+    IF ior_claim() # 0 THEN reactorThread := Fork(NEW(IOReactor)); END;
+
+    t0 := ior_clock();
+    thread_lock(t.axis.threadSyn);
+    IF alertable THEN t.onalert := TRUE; END;
+    LOOP
+      res := ior_result(node);
+      IF res # IoState.IoNone THEN EXIT END;                           (* the answer wins over an alert *)
+      IF alertable AND t.alerted THEN
+        alerted := TRUE; t.alerted := FALSE;
+        EXIT;
+      END;
+      IF timeout < 0.0D0 THEN
+        RTSync.Wait(t.axis.threadSyn);
+      ELSE
+        left := timeout - (ior_clock() - t0);
+        IF left <= 0.0D0 THEN stop := TRUE; EXIT END;
+        RTSync.Wait(t.axis.threadSyn, left);
+      END;
+    END;
+    IF alertable THEN t.onalert := FALSE; END;
+    RTSync.Unlock(t.axis.threadSyn);
+
+    (* No locks held now.  After this the reactor will not touch the node or our lock again. *)
+    ior_remove(node);
+
+    IF alerted THEN RETURN WaitResult.Timeout END;        (* caller raises; value unused *)
+    IF stop THEN
+      (* the interface promises the fd was tested before a Timeout is reported *)
+      res := ior_probe(fd, write);
+    END;
+    RETURN IOResult(res);
+  END IOWaitCore;
+
+PROCEDURE IOWait (fd: CARDINAL; read: BOOLEAN; timeoutInterval: LONGREAL): WaitResult =
+  VAR ignored: BOOLEAN;
+  BEGIN
+    RETURN IOWaitCore(fd, read, timeoutInterval, FALSE, ignored);
   END IOWait;
 
-<*NOWARN*>PROCEDURE IOAlertWait (fd: CARDINAL; read: BOOLEAN; timeoutInterval: LONGREAL): WaitResult 
+PROCEDURE IOAlertWait (fd: CARDINAL; read: BOOLEAN; timeoutInterval: LONGREAL): WaitResult
                        RAISES {Thread.Alerted} =
+  VAR alerted: BOOLEAN; r: WaitResult;
   BEGIN
-    (* TODO: I/O multiplexing *)
-    RETURN WaitResult.Error;
+    r := IOWaitCore(fd, read, timeoutInterval, TRUE, alerted);
+    IF alerted THEN RAISE Thread.Alerted; END;
+    RETURN r;
   END IOAlertWait;
 
 

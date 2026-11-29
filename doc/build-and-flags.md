@@ -1,6 +1,6 @@
 # Build flavours, installed library, target description, wasm32 flags
 
-*Reflects plan v19, 2026-11-26. The v18 text below is moved verbatim from dev-plan18.md (lines 629-645, 778-843); the link-ceiling table at the end is new.*
+*Reflects plan v20, 2026-11-29. The v18 text below is moved verbatim from dev-plan18.md (lines 629-645, 778-843); the link-ceiling table and the Wasmer 7.5.0 section at the end are new.*
 
 <!-- v18 lines 629-645 -->
 ## Build flavours and the installed library (v18)
@@ -99,3 +99,16 @@ The ceiling is set with `-DMAX_MEMORY=<bytes>` on the `m3neos` command line; it 
 | `ms9` | **128 MiB** (`-DMAX_MEMORY=134217728`) | at 32 MiB `pageTest` dies with an uncaught runtime error from `NEW`, exit 129 (register 82) |
 
 Rebuilding a program drops its link settings back to the default, so a rebuild of `ms9` needs the flag again.
+
+---
+
+## Wasmer 7.5.0, networking and header rules (2026-11-29)
+
+- **Engine.** Wasmer 7.5.0 is installed at `/opt/wasmer-7.5.0` and is the default `wasmer` on the user's PATH (no override needed); 7.0.1 is still at `/usr/local/wasmer`. Run a program as `wasmer run wasm32/<program>` (add `--cranelift` or `--llvm` to choose the backend).
+- **Sockets need `--net`.** `wasmer run wasm32/ms32 --net`. Without it every socket call fails with WASI errno 58 (`ENOTSUP`), which `TCP` shows as `TCP.Unexpected 58` (register 91).
+- **Header install rule.** A package sees only the headers its dependencies install with `h_source`. A new header in `unix/WASI` (such as `netdb.h`) needs its own `h_source` line in `unix/WASI/m3makefile`; `net/if.h` is not installed, so only `neocore` itself may include it.
+- **Stale objects.** A change to a header such as `m3core.h` is not tracked by the file-time check: rebuild `neocore` completely (`-realclean`) and ship it, then rebuild what links it (register 69).
+- **`FFI` rule.** `<*EXTERNAL*>` declarations may appear only in interfaces; a test that needs a C function uses an existing interface (`Unix`, `Uuio`).
+- **C flags.** Some C files additionally need `-D_WASI_EMULATED_GETPID` or `-mllvm -wasm-enable-sjlj` (code that calls `setjmp`/`longjmp`), on top of the flags above.
+- **Assembler warnings.** `nthr_wasi.s` assembles with warnings because the compiler script passes the C flags to the assembler too (register 92); harmless. The fix is to skip those flags for `.s` files in the wasm32 script.
+- **Shipping order** follows the dependencies: after a `neocore` change that other packages see, ship `neocore`, then `neolib`, then `neonet`, then build the test.

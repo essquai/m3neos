@@ -1,6 +1,6 @@
 # Phase L and the wasm32 bring-up record (includes the WAMR/wasi-libc/wasm-ld facts at v18 lines 699-716)
 
-*Reflects plan v19, 2026-11-25. Text below is moved verbatim from dev-plan18.md (lines 646-728, 2264-2334).*
+*Reflects plan v20, 2026-11-29. Text below is moved verbatim from dev-plan18.md (lines 646-728, 2264-2334); the last section, on the reactor and networking, is new and supersedes the WAMR direction recorded in the Stage 2 text above it.*
 
 <!-- v18 lines 646-728 -->
 ## wasm32 bring-up record (v16)
@@ -159,4 +159,78 @@ questions (`__wasm__` covers wasm32 and wasm64); the exact macro set is best rea
 
 ---
 
+---
 
+## Stage 2: the I/O reactor and networking on wasm32 (new, 2026-11-27 to 2026-11-29)
+
+### Decisions
+
+- **Engine route.** Wasmer 7.5.0 provides the missing system calls as WASIX imports; no engine change and no `--native-lib`. This supersedes the 2026-11-03 direction above (written for WAMR). Wasmer 7.5.0 became the baseline on 2026-11-27, with no workarounds for bugs it already fixed (the UDP `poll` bug, for one).
+- **One shim file.** `unix/WASI/WasixNet.c` (in `pkg/neocore`) is a POSIX-named layer over the WASIX imports. The wasm32 `m3core.h` stays the single personality header: static-inline `ENOSYS` stubs for what is unsupported, and plain declarations for what `WasixNet.c` implements.
+- **The reactor lives in `WThread`.** `IOWait` and `IOAlertWait` stay in `WThread.m3`, because the alert procedures are there and all their blocking is on `nthr`/`nsyn` conditions through `axis.threadSyn`. `nthr` is about generic blocking, so its safe-region helper is generic, not network-specific. `nsyn_wait` was moved inside `nthr.c` (replaced by `nthr_wait`) so that nothing can block without going through the deferred state; `Thread.Pause` is to go the same way.
+- **One portable implementation.** The reactor is coded once and used on both targets, because the two `WThread` implementations must be kept in step. It is tested on wasm32 first (2026-11-28). The x86_64 `WTHREAD` flavour is compile-checked only, and PTHREAD builds get no reactor.
+- **Packages.** `tcp` and `udp` were merged into `pkg/neonet` (2026-11-29); `http` and `udlc` (the multi-stream link protocol over UDP) follow; `crc`, `ed25519` and `MsgQueue` are meant for `neolib`. Cryptography is FFI wrappers over existing C libraries.
+- **Test naming.** Tests of this series live in `test/src/n0`; script and source names are never reused.
+
+### The parts
+
+| Part | Where | What it does |
+|---|---|---|
+| `nior.c`, `nior.h` | `pkg/neocore/.../WTHREAD` | The reactor: node table, wake pipe, the poll loop, result mapping |
+| `WThread.m3`, `WThread.i3` | same | `IOWaitCore`, `IOWait`, `IOAlertWait`; the `IOReactor` closure (the reactor thread, an M3-ring thread); externals `ior_*` |
+| WTHREAD `m3makefile` | same | `h_source("nior") c_source("nior")` |
+| `nthr_safe_begin`/`nthr_safe_end`, `nthr_resume` | `nthr.c` | The generic safe region (patches `nthr-resume` and `uuio-safe-region-v2`); `Uuio` reads and writes on WASI are bracketed |
+| `WasixNet.c` | `unix/WASI` | Sockets, a real `pipe` from `fd_pipe`, the 1 ms clamp, the name service |
+| `m3core.h`, `netdb.h`, `unix/WASI/m3makefile` | `unix/WASI` | Constants (`F_RDLCK` and friends, `HOST_NOT_FOUND`), `struct hostent`, `struct addrinfo`, resolver prototypes; `netdb.h` is installed with `h_source("netdb")` |
+| `MachineIDPosixC.c` | `neolib/src/uid` | On `__wasi__`: skips `net/if_arp.h` and `net/if.h`, and `CanGet` returns 0 with a zeroed id |
+
+### The reactor protocol, as built
+
+- **One thread, lazily started.** `IOReactor` runs `ior_loop`; it is permanently `deferred` and touches only untraced memory, so a collection never waits for it. `nior_loop` calls `nior_init` first (the wake pipe must exist before the first `poll`).
+- **Lock order.** Table lock, then the waiter's lock. The reactor uses `nsyn_trylock` on a waiter's lock and retries after 1 ms; it never blocks on it, because a waiter may be parked inside its critical section for a collection while the reactor holds the table lock.
+- **Wake pipe.** A `wakePending` flag: the adder inserts its node, then exchanges the flag and writes one byte if it was 0; the reactor reads, clears the flag, then takes a snapshot. A lost wake-up is impossible by that order.
+- **Matching.** Each snapshot has a generation; a node matches a slot only if generation, slot and descriptor agree. Fired nodes are skipped until removed.
+- **Bad descriptor.** A bad fd in a multi-fd `poll` fails the whole call (`EBADF`), so the reactor falls back to probing each fd alone, outside the table lock.
+- **Results.** Readable, writable, hang-up and error map to `IoReady`; `POLLNVAL` to `IoError`; `POLLPRI` to `IoFDError` (C: `NIOR_READY`, `NIOR_ERROR`, `NIOR_FDERROR`, with `NIOR_NONE` for nothing yet).
+- **The waiter.** It loops on result, alert and deadline, waiting with `RTSync.Wait` on its own `axis.threadSyn`. Timeout 0 is one inline probe. After a deadline passes there is a last probe before `Timeout` is reported. An answer wins over a pending alert.
+- **Exit.** At process exit the host may drop the wake pipe before the reactor thread is gone, so a failed wake-pipe poll waits about 3 s (the process ends meanwhile) before aborting.
+
+### WASIX behaviours measured on Wasmer 7.5.0
+
+- The stdio descriptors report type `char`. `fcntl(O_NONBLOCK)` is ignored on them but honoured on `fd_pipe` pipes (`EAGAIN`). Pipes allow short reads.
+- A read on an empty stdin pipe and a write to a full stdout block inside the host; hence the safe-region brackets on `Uuio`.
+- `poll(POLLIN)` works on stdin. `poll(POLLOUT)` on stdout is always ready.
+- **Zero-timeout host calls hang** (`poll`, `nanosleep`): the shim clamps 0 to 1 ms. `memory.atomic.wait32` timeouts are fine.
+- A multi-fd `poll` that contains a bad fd fails the whole call with `EBADF` (errno 8) instead of reporting `POLLNVAL`.
+- Sockets are refused without `--net`: errno 58 (`ENOTSUP`). Run network programs as `wasmer run <module> --net`.
+- WASI errno numbers differ from Linux (`ECONNREFUSED` is 14); musl's constants are used in the shim's header.
+- Returning from `main` with a blocked thread exits promptly.
+
+### Tests
+
+| Test | What it covers | Result |
+|---|---|---|
+| `ni1` (C harness, `tools/ni1`; modes `pipe`, `react`) | The reactor with a stubbed safe region: a held-lock waiter, 200 short-timeout churn, harness exit | passes repeatedly on Wasmer 7.5.0 |
+| `ms18` to `ms20` and the `wx` tools | The WASIX probes and blocking experiments that led to the design | experiments, no single pass line |
+| `ms21` (reactor, `neocore` only) | Probe, timeout, writable, collections while blocked with the live list intact, alert (also a pending alert), hang-up, bad fd, eight waiters, an unalerted `IOAlertWait` timeout; uses `Unix.pipe` and `Unix.close` | passes on wasm32 |
+| `ms22` (`neonet`) | TCP echo, a get timeout, 256 KiB bulk, refusal, accept alert; UDP ping-pong on ports 20031 and 20032, timeout, alert, a 100-datagram burst; collections while `Accept` and a UDP receive are blocked | passes on wasm32 with `--net`, and on x86_64 |
+| `rs1` (C) | The name shim | passes |
+
+
+### What went wrong on the way
+
+| # | Symptom | Cause | Fix |
+|---|---|---|---|
+| 1 | `poll` on fd -1, errno 58 | the reactor started before the wake pipe existed | `nior_loop` calls `nior_init` first |
+| 2 | one bad fd failed every waiter's `poll` | the host reports `EBADF` for the whole call | probe each fd alone when the call fails, outside the table lock |
+| 3 | about 8% of harness runs ended in an abort trace | the host dropped the wake pipe before the reactor thread left | wait about 3 s before aborting (a 500 ms linger gave 0 of 50) |
+| 4 | a deadlock hazard found by review | the reactor held the table lock and blocked on a waiter's lock that a collection-parked waiter held | `nsyn_trylock` with a 1 ms retry; a held-lock test added to `ni1` |
+| 5 | `External declarations only allowed in interfaces` | test code declared `<*EXTERNAL*>` in a module | use `Unix.pipe`, `Unix.close` and `Uuio`; make `pipe` real in `WasixNet.c` |
+| 6 | `redefinition of 'pipe'` | `m3core.h` still had a static-inline `ENOSYS` stub | the stub became a declaration |
+| 7 | `Unix.pipe` returned nonzero | stale `UnixC.o` (the header change is not tracked) | a clean rebuild of `neocore` (register 69) |
+| 8 | `ms21` tests 3 and 4 failed | test bugs (`read` hard-coded TRUE; a wrong lower bound) | fixed in the test, not in the reactor |
+| 9 | `net/if.h` not found building `neolib` | headers other packages see are only those installed with `h_source` | a `__wasi__` guard in `MachineIDPosixC.c`; `h_source("netdb")` |
+
+### Not done
+
+Name resolution through the WASIX `resolve` import (88); `getsockopt`/`SO_ERROR` (89); the `IntermittentRead` spin (90); the clearer error without `--net` (91); assembler flags (92); the process half (93). The reactor's diagnostics are a module variable only: no accessor for the reactor thread is exported.

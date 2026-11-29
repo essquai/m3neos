@@ -19,7 +19,10 @@
 extern "C" {
 #endif
 
-typedef enum { deferred, relief, vigilant, detached, joined } recce_t;
+/* invisible is never stored in a context's watch.
+ * It comes last, so a test such as incoming >= vigilant is true for it, as it is for
+ * detached and joined: code that can receive it must test for it first. */
+typedef enum { deferred, relief, vigilant, detached, joined, invisible } recce_t;
 
 /* Thread Context */
 #define NREGS 6
@@ -84,6 +87,16 @@ void nthr_wait(nsyn_lock_t *l, double hence);
 
 /* nsyn_lock substitution optionally parks */
 void nthr_lock(nsyn_lock_t *l, bool no_park);
+
+/* nsyn_resume substitution: timed block with no lock, deferred while it lasts */
+void nthr_resume(double hence);
+
+/* Safe region around a host call that may block and cannot be a wait on an nsyn lock.
+ * nthr_safe_begin publishes the stack and goes deferred; it returns the watch state to
+ * hand to nthr_safe_end, which restores it and parks if a stop is in progress.
+ * Nothing between the two may touch the traced heap (see nthr.c). */
+recce_t nthr_safe_begin();
+void nthr_safe_end(recce_t incoming);
 
 
 /* tracing */

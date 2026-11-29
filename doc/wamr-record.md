@@ -1,6 +1,6 @@
 # ms9 on wasm32 under WAMR
 
-*Reflects plan v19, 2026-11-26. The v18 text below is moved verbatim from dev-plan18.md (lines 564-628); the repeat on Wasmer at the end is new.*
+*Reflects plan v20, 2026-11-29. The v18 text below is moved verbatim from dev-plan18.md (lines 564-628); the repeats on Wasmer at the end are new. The file name is historical: it now holds `ms9` on every wasm runtime used (WAMR, Wasmer 7.0.1 and 7.5.0).*
 
 <!-- v18 lines 564-628 -->
 ## ms9 on wasm32 under WAMR (v18)
@@ -77,3 +77,20 @@ Input: `llvm-dis` of the final bitcode, which is already shadow-stack-lowered (m
 - **Pass test** (`m3rep.sh`): exit 0, no `assert`, `trap`, `unreachable`, `out of bounds` or `runtime error` text, and exactly one `mainMS9 END` line in the combined output. Every run produced exactly 261 lines (the WAMR logs varied from 301 to 305 because `printf` output interleaved). A run takes about 8 seconds; 100 runs took 831 s on Cranelift and 837 s on LLVM.
 - **Statistics:** zero failures in 200 runs bounds the failure rate below about 1.5% at 95% (the rule of three), and with the 112 WAMR runs the same program has now run 312 times without failure on two engines. The machine was otherwise quiet; no perturbation was applied.
 - **Not covered, as before (register 70):** a hit trace, the `+GC` counter, a `regs[]` hit and the local-`REF` variants.
+
+---
+
+## `ms9` and `ms14` on Wasmer 7.5.0 (recorded 2026-11-29)
+
+The baseline moved from Wasmer 7.0.1 to 7.5.0 on 2026-11-27 (`/opt/wasmer-7.5.0`, now the default `wasmer`). The `ms9` batch was repeated with the same script and pass test as above (`m3rep.sh`: exit 0, no `assert`, `trap`, `unreachable`, `out of bounds` or `runtime error` text, one `mainMS9 END` line). It was run twice on 7.5.0. The second batch is a fresh build (`m3neos -DTARGET=wasm32 -DMAX_MEMORY=134217728`) against the current tree, which by then had the reactor, the safe-region changes and `neolib` for wasm32; it was run with `./m3rep.sh 100 cranelift wasm32/ms9` and `./m3rep.sh 100 llvm wasm32/ms9`.
+
+| Engine | Backend | Runs passed | Wall time |
+|---|---|---|---|
+| Wasmer 7.0.1 | Cranelift | 100 of 100 | 831 s |
+| Wasmer 7.0.1 | LLVM | 100 of 100 | 837 s |
+| Wasmer 7.5.0, first batch | Cranelift | 100 of 100 | 828 s |
+| Wasmer 7.5.0, first batch | LLVM | 100 of 100 | 816 s |
+| Wasmer 7.5.0, current tree | Cranelift | 100 of 100 | 796 s |
+| Wasmer 7.5.0, current tree | LLVM | 100 of 100 | 791 s |
+
+Every passing run was 261 lines (minimum, median and maximum), as on 7.0.1, and run 1 of each batch passed on its own. That makes 400 of 400 runs on 7.5.0, and with the 200 on 7.0.1 and the 112 on WAMR the program has run 712 times without a failure. The second 7.5.0 batch took 3 to 4% less wall time than the first; the machine's background load was not controlled, so no conclusion is drawn. `ms14` was clean on 7.5.0. Not repeated on 7.5.0: the collector-cost measurements at other heap sizes.

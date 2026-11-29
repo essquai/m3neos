@@ -1,5 +1,5 @@
-import ("m3core")
-import ("libm3")
+import ("neocore")
+import ("neolib")
 import ("tcp")
 
 build_standalone ()

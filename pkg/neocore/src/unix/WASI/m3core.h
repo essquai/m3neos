@@ -327,6 +327,11 @@ struct sockaddr_un
 #define F_SETLK  6
 #define F_SETLKW 7
 #endif
+#ifndef F_RDLCK /* struct flock l_type values; the locks themselves are not supported */
+#define F_RDLCK 0
+#define F_WRLCK 1
+#define F_UNLCK 2
+#endif
 #ifndef F_DUPFD
 #define F_DUPFD 0
 #endif
@@ -339,9 +344,11 @@ struct sockaddr_un
 #define SO_LINGER    13
 #endif
 #ifndef TRY_AGAIN /* <netdb.h> h_errno values */
+#define HOST_NOT_FOUND 1
 #define TRY_AGAIN    2
 #define NO_RECOVERY  3
-#define NO_ADDRESS   4
+#define NO_DATA      4
+#define NO_ADDRESS   NO_DATA
 #endif
 
 /* -- processes ----------------------------------------------------------- */
@@ -378,7 +385,7 @@ static inline FILE* m3_wasi_tmpfile(void) { M3_WASI_ENOSYS(NULL); }
 /* -- descriptors, modes, ownership --------------------------------------- */
 static inline int dup(int fd) { (void)fd; M3_WASI_ENOSYS(-1); }
 static inline int dup2(int fd, int fd2) { (void)fd; (void)fd2; M3_WASI_ENOSYS(-1); }
-static inline int pipe(int fd[2]) { (void)fd; M3_WASI_ENOSYS(-1); }
+int pipe(int fd[2]);   /* real one in WasixNet.c, from the WASIX fd_pipe import */
 static inline int getdtablesize(void) { return 1024; }
 static inline int mknod(const char* p, mode_t m, dev_t d) { (void)p; (void)m; (void)d; M3_WASI_ENOSYS(-1); }
 static inline mode_t umask(mode_t m) { (void)m; return 022; }
@@ -406,7 +413,11 @@ static inline struct passwd* getpwnam(const char* n) { (void)n; return NULL; }
 /* -- time zone: UTC only -------------------------------------------------- */
 static inline void tzset(void) { }
 
-/* -- names: stage 2 maps these onto getaddrinfo (WAMR --allow-resolve) ---- */
+/* -- names ----------------------------------------------------------------
+   wasi-libc has no <netdb.h>.  The declarations here are musl's; the functions are
+   in WasixNet.c, which today resolves only numeric dotted quads and "localhost"
+   (the WASIX "resolve" import is the next step for real names).  <netdb.h>, for
+   files that include it by name, is a one-line file that includes this header. */
 struct hostent
 {
     char*  h_name;
@@ -415,9 +426,55 @@ struct hostent
     int    h_length;
     char** h_addr_list;
 };
-static inline struct hostent* gethostbyname(const char* n) { (void)n; return NULL; }
-static inline struct hostent* gethostbyaddr(const void* a, socklen_t l, int t)
-{ (void)a; (void)l; (void)t; return NULL; }
+#define h_addr h_addr_list[0]
+extern _Thread_local int h_errno;   /* per thread, as in musl (a macro there) */
+struct hostent* gethostbyname(const char* n);
+struct hostent* gethostbyaddr(const void* a, socklen_t l, int t);
+
+struct addrinfo
+{
+    int              ai_flags;
+    int              ai_family;
+    int              ai_socktype;
+    int              ai_protocol;
+    socklen_t        ai_addrlen;
+    struct sockaddr* ai_addr;
+    char*            ai_canonname;
+    struct addrinfo* ai_next;
+};
+#define AI_PASSIVE     0x01
+#define AI_CANONNAME   0x02
+#define AI_NUMERICHOST 0x04
+#define AI_V4MAPPED    0x08
+#define AI_ALL         0x10
+#define AI_ADDRCONFIG  0x20
+#define AI_NUMERICSERV 0x400
+#define NI_NUMERICHOST 0x01
+#define NI_NUMERICSERV 0x02
+#define NI_NOFQDN      0x04
+#define NI_NAMEREQD    0x08
+#define NI_DGRAM       0x10
+#define NI_NUMERICSCOPE 0x100
+#define NI_MAXHOST     255
+#define NI_MAXSERV     32
+#define EAI_BADFLAGS   (-1)
+#define EAI_NONAME     (-2)
+#define EAI_AGAIN      (-3)
+#define EAI_FAIL       (-4)
+#define EAI_NODATA     (-5)
+#define EAI_FAMILY     (-6)
+#define EAI_SOCKTYPE   (-7)
+#define EAI_SERVICE    (-8)
+#define EAI_ADDRFAMILY (-9)
+#define EAI_MEMORY     (-10)
+#define EAI_SYSTEM     (-11)
+#define EAI_OVERFLOW   (-12)
+int getaddrinfo(const char* node, const char* service, const struct addrinfo* hints,
+                struct addrinfo** res);
+void freeaddrinfo(struct addrinfo* res);
+int getnameinfo(const struct sockaddr* sa, socklen_t salen, char* host, socklen_t hostlen,
+                char* serv, socklen_t servlen, int flags);
+const char* gai_strerror(int err);
 
 /* -- signals --------------------------------------------------------------
    With _WASI_EMULATED_SIGNAL wasi-libc gives signal() and raise() and a

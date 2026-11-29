@@ -1,3 +1,5 @@
 h_source("m3core")
+h_source("netdb")
 c_source("WasiCstd")
 c_source("WasiSys")
+c_source("WasixNet")

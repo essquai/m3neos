@@ -1,6 +1,19 @@
 # Changelog: revision notes v10-v18, the v18 near-term sequence and the v18 commit-granularity table, verbatim and superseded
 
-*Reflects plan v19, 2026-11-26. Text below is moved verbatim from dev-plan18.md (lines 1-89, 331-347, 2473-2491).*
+*Reflects plan v20, 2026-11-29. Text below is moved verbatim from dev-plan18.md (lines 1-89, 331-347, 2473-2491).*
+
+## Plan v20 (2026-11-29): reactor landed, `neolib` and networking on wasm32
+
+The plan is now v20 (`dev-plan20.md`); `dev-plan19.md` stays as committed, and each version is carried forward from the one before. The changed text is in sections 1.1, 1.2.6, 1.2.7, 1.3, 2.1, 2.5, 3.1 and 3.2, and in the last section of [`phase-l.md`](phase-l.md).
+
+- **The reactor has landed.** `SchedulerPosix.IOWait` and `IOAlertWait` work on wasm32 through one reactor thread (`nior`), with the safe-region helper `nthr_safe_begin`/`nthr_safe_end` and a POSIX-named WASIX shim (`WasixNet.c`) (registers 84, 85). The neocore-only test (`ms21`) and the C harness `ni1` pass.
+- **`neolib` builds, ships and links for wasm32 (M7 met).** The fences were small: `MachineIDPosixC.c`, `m3core.h` additions, `netdb.h`.
+- **TCP and UDP run on wasm32 (the network half of M8).** `tcp` and `udp` were merged into `pkg/neonet`; `ms22` passes on wasm32 under Wasmer 7.5.0 with `--net`, and on x86_64. Process spawn is still open (93).
+- **Wasmer 7.5.0 is the baseline** (installed at `/opt/wasmer-7.5.0`, the default `wasmer`). `ms9`: 100 of 100 on Cranelift (828 s) and 100 of 100 on LLVM (816 s); re-run on the current tree after the reactor and safe-region changes: 100 of 100 on each (796 s and 791 s); `ms14` clean. WASIX behaviours measured are in `phase-l.md`.
+- **The host-side route is decided:** WASIX imports, no engine change (the 2026-11-03 WAMR direction is superseded).
+- **New register rows 84 to 93;** updates to 59, 75, 23, 53, 69 and 77. Principles 7 and 8 added; working-rule candidates 21 and 22 unchanged.
+- **Open observations:** PTHREAD `IOAlertWait` alert latency of about 1 s on x86_64 against about 0.3 s on wasm32 (87, unverified guess); the reactor is proved on wasm32 only.
+- **Not done:** the process half of M8, name resolution, `getsockopt`, M9.
 
 ## Plan v19, revision of 2026-11-26 (Wasmer proved)
 

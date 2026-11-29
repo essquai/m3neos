@@ -62,10 +62,10 @@ typedef unsigned UINT32;
 #ifdef __sun
 #include <sys/sockio.h>
 #endif
-#if !(defined(__CYGWIN__) || defined (__DJGPP__))
+#if !(defined(__CYGWIN__) || defined (__DJGPP__) || defined(__wasi__))
 #include <net/if.h>
 #endif
-#if !(defined (__HAIKU__) || defined (__DJGPP__) || defined(__CYGWIN__))
+#if !(defined (__HAIKU__) || defined (__DJGPP__) || defined(__CYGWIN__) || defined(__wasi__))
 #include <net/if_arp.h>
 #endif
 #ifdef __hpux
@@ -82,6 +82,7 @@ typedef unsigned UINT32;
    || defined(__osf__)      \
    || defined(__hpux)       \
    || defined(__DJGPP__)    \
+   || defined(__wasi__)     \
    || defined(__sun))
 #error Please test/port this.
 #endif
@@ -150,7 +151,7 @@ HexDump(void* a, size_t n)
 
 #endif
 
-#if !(defined(__DJGPP__) || defined(__hpux))
+#if !(defined(__DJGPP__) || defined(__hpux) || defined(__wasi__))
 static
 UINT32
 get_ipv4_address(void)
@@ -173,7 +174,9 @@ int/*boolean*/
 __cdecl
 MachineIDC__CanGet(unsigned char *id)
 {
-#if defined (__DJGPP__)
+#if defined (__DJGPP__) || defined(__wasi__)
+    /* DJGPP: no network configuration.  WASI: no way to enumerate interfaces, so no
+       machine ID; TimeStamp copes ("if we can't get it, too bad"). */
     memset(id, 0, 6);
     return 0;
 #elif defined(__hpux)

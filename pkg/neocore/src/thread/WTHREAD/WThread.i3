@@ -13,7 +13,10 @@ VAR GC : INTEGER;
 
 TYPE
   Routine = PROCEDURE(arg: ADDRESS);
-  Recce   = { deferred, relief, vigilant, detached, joined };
+  Recce   = { deferred, relief, vigilant, detached, joined, invisible };
+  (* invisible is never stored in a Context.watch; see nthr.h *)
+  IoState = { IoNone, IoReady, IoError, IoFDError };
+  (* nior.h: NIOR_READY, NIOR_ERROR, NIOR_FDERROR; 0 is none yet *)
 
   Axis = RECORD
     threadSyn  : RTSync.T;                (* thread mutex *)
@@ -89,5 +92,27 @@ PROCEDURE thread_print(txt : const_char_star; addr : ADDRESS; p1: INTEGER; p2 : 
 
 <*EXTERNAL "nthr_match"*>
 PROCEDURE thread_match(lockSz, ctxtSz, nexusSz : size_t);
+
+(* The I/O reactor (nior.c).  IOWait and IOAlertWait in WThread.m3 are its only clients. *)
+<*EXTERNAL "nior_add"*>
+PROCEDURE ior_add(fd : int; write : int; VAR syn : RTSync.T) : ADDRESS;
+
+<*EXTERNAL "nior_result"*>
+PROCEDURE ior_result(node : ADDRESS) : IoState;
+
+<*EXTERNAL "nior_remove"*>
+PROCEDURE ior_remove(node : ADDRESS);
+
+<*EXTERNAL "nior_probe"*>
+PROCEDURE ior_probe(fd : int; write : int) : IoState;
+
+<*EXTERNAL "nior_claim"*>
+PROCEDURE ior_claim() : int;
+
+<*EXTERNAL "nior_clock"*>
+PROCEDURE ior_clock() : LONGREAL;
+
+<*EXTERNAL "nior_loop"*>
+PROCEDURE ior_loop();
 
 END WThread.

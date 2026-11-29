@@ -88,6 +88,16 @@ static void nsyn_wait(nsyn_lock_t *l, double hence) {
     /* caller re-checks its predicate in its own loop, Mesa-semantics style */
 }
 
+/* classic nsyn_resume, not accounting for nexus: a timed block on an atomic that never changes */
+#define NSYN_AWAIT 42
+static _Atomic uint32_t nthr_nocondition = NSYN_AWAIT;
+
+static void nsyn_resume(double hence) {
+    int64_t timeout = (int64_t) (hence * 1e9);
+    if (timeout < 0) return;
+    nsyn_arch_wait32(&nthr_nocondition, NSYN_AWAIT, timeout);
+}
+
 /* thread wait, taking nexus into account */
 void nthr_wait(nsyn_lock_t *l, double hence) {
     int32_t safePoint;
@@ -180,6 +190,80 @@ void nthr_lock(nsyn_lock_t *l, bool no_park) {
             nthr_park();
         }
     }
+}
+
+/* Safe region: bracket a blocking call that cannot be expressed as a wait on an nsyn lock.
+ * 
+ * These enable threads to block on a system call, bracketed by safe_begin and _end.
+ * 
+ * Between nthr_safe_begin and nthr_safe_end the thread must not touch the traced heap, run
+ * Modula-3 code, or allocate from the traced heap. Pointers to its buffers must stay live on
+ * its published stack (conservatively scanned), or point to untraced memory.
+ * 
+ * nthr_resume is the minimal first use-case.
+ */
+recce_t nthr_safe_begin() {
+    recce_t incoming;
+
+    /* start-up output (RTIO) can happen before the initial thread has a context:
+     * there is no watch to defer, and no stop-the-world to take part in */
+    if (nthr_current == NULL) return invisible;
+
+    nthr_arch_stack32();
+    nthr_current->stack_chain = llvm_gc_root_chain;
+
+    nsyn_lock(&nthr_nexus.watchSyn);
+    incoming = atomic_exchange_explicit(&nthr_current->watch, deferred, memory_order_release);
+    nsyn_unlock(&nthr_nexus.watchSyn);
+    nsyn_broadcast(&nthr_nexus.watchSyn);
+    return incoming;
+}
+
+void nthr_safe_end(recce_t incoming) {
+    /* Invariant: nothing but the blocking call runs between begin and end, so a thread
+     * that had no context at begin has none now, and one that had a context still has it. */
+    if (incoming == invisible) {
+        if (nthr_current != NULL) {
+            fprintf(stderr, "nthr_safe_end: context appeared inside a safe region\n");
+            abort();
+        }
+        return;
+    }
+    if (nthr_current == NULL) {
+        fprintf(stderr, "nthr_safe_end: context vanished inside a safe region\n");
+        abort();
+    }
+
+    /* a stop may have been set during the block; still deferred, so parking is clean.
+     * If I am not vigilant then do not park */
+    if (incoming >= vigilant) {
+        if (atomic_load_explicit(&nthr_nexus.safePoint, memory_order_acquire)) {
+            nthr_park();
+        }
+    }
+
+    nsyn_lock(&nthr_nexus.watchSyn);
+    atomic_store_explicit(&nthr_current->watch, incoming, memory_order_release);
+    nsyn_unlock(&nthr_nexus.watchSyn);
+    nsyn_broadcast(&nthr_nexus.watchSyn);
+
+    /* check that a stop was not established while I returned to my incoming state.
+     * Ordered by the watchSyn mutex, so just have to re-load it */
+    if (incoming >= vigilant) {
+        if (atomic_load_explicit(&nthr_nexus.safePoint, memory_order_acquire)) {
+            nthr_park();
+        }
+    }
+}
+
+/* timed block with no lock, taking nexus into account (replaces nsyn_resume) */
+void nthr_resume(double hence) {
+    int32_t incoming;
+
+    if (hence < 0) return;       /* as nsyn_resume: a negative time is no wait at all */
+    incoming = nthr_safe_begin();
+    nsyn_resume(hence);
+    nthr_safe_end(incoming);
 }
 
 void nthr_park() {

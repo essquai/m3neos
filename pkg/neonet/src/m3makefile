@@ -1,0 +1,8 @@
+import("neocore")
+import("neolib")
+
+include_dir("tcp")
+include_dir("udp")
+
+Library("neonet")
+

@@ -5,6 +5,8 @@ Interface ("RTSync")
 
 h_source("nthr")
 c_source("nthr")
+h_source("nior")
+c_source("nior")
 if equal (TARGET, "wasm32")
   s_source("nthr_wasi")
   c_source("nthr_wasm32")

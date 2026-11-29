@@ -11,11 +11,8 @@ if AT_SRC
   include ("tex.quake")
 end
 
-import ("neolib")
-import ("tcp")
 include_dir ("Common")
 include_dir (OS_TYPE)
-Library ("UDP")
 
 % generate documentation -----------------------------------------------------
 

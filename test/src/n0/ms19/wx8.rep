@@ -1,0 +1,10 @@
+wx8 mode atomic0
+  wait32(match, 0 ns): rc=2 took 0 ms
+    expect: a 0 ns timeout returns 'timed out' (2) at once                             yes
+  wait32(mismatch, 0 ns): rc=1
+    expect: a mismatch returns 'not equal' (1)                                         yes
+  wait32(match, 1 ms): rc=2 took 1 ms
+    expect: a 1 ms timeout returns 'timed out' promptly                                yes
+  wait32(match, 50 ms): rc=2 took 51 ms
+    expect: a 50 ms timeout takes about 50 ms                                          yes
+wx8: done (0 expectation(s) did not hold)

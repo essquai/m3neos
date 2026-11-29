@@ -78,7 +78,8 @@ int nsyn_trylock(nsyn_lock_t *l);
 
 /* Block and resume 'hence' seconds from now. No lock is needed, this
    synchronisation is to a specified point in time in the future. */
-void nsyn_resume(double hence);
+/* Deprecated. Replaced by nthr_resume */
+/* void nsyn_resume(double hence); */
 
 
 /* ---- Architecture-specific primitives (implemented per target) ---- */
