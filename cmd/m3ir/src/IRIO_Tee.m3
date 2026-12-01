@@ -11,7 +11,7 @@
 
 MODULE IRIO_Tee;
 
-IMPORT M3IR, M3IR_Asm, Target;
+IMPORT M3IR, M3IR_Ops, Target;
 
 FROM M3IR IMPORT Name, ByteOffset, CallingConvention;
 FROM M3IR IMPORT ByteSize, Alignment, Frequency, RuntimeError;

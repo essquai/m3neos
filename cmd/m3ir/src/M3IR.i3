@@ -1,7 +1,7 @@
 
 (*  Modula-3 Intermediate Representation interface
 
-This interface in conjunction with M3IR_Asm provides an intermediate
+This interface in conjunction with M3IR_Ops provides an intermediate
 language for compiler front ends to generate Modula-3 procedures
 and object modules.   
 The bulk of this interface was derived (i.e. stolen) from "M3IR" of the
@@ -22,7 +22,7 @@ generator may construct an entire intermediate-language module before
 compiling it.
 
 This interface defines a single object type, M3IR.T.  The operations
-available on an M3IR.T are defined in M3IR_Asm.
+available on an M3IR.T are defined in M3IR_Ops.
 *)
 
 INTERFACE M3IR;

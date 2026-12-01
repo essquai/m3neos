@@ -8,7 +8,7 @@ MODULE M3Backend;
 
 IMPORT M3C;
 IMPORT Msg, Utils;
-IMPORT M3IR, M3IR_Asm, IRIO_BinWr, IRIO_Tee, M3ID, Target;
+IMPORT M3IR, M3IR_Ops, IRIO_BinWr, IRIO_Tee, M3ID, Target;
 IMPORT Text, Thread, Wr;
 
 VAR
@@ -18,8 +18,8 @@ VAR
   ir_wr    : Wr.T        := NIL;
   ir_name  : TEXT        := NIL;
 
-PROCEDURE TeeBinWr (cg: M3IR_Asm.Public; f_ir_name: TEXT): M3IR_Asm.Public =
-  VAR result: M3IR_Asm.Public;
+PROCEDURE TeeBinWr (cg: M3IR_Ops.Public; f_ir_name: TEXT): M3IR_Ops.Public =
+  VAR result: M3IR_Ops.Public;
   BEGIN
     ir_name := f_ir_name;
     IF ir_name = NIL THEN RETURN cg END;
@@ -30,8 +30,8 @@ PROCEDURE TeeBinWr (cg: M3IR_Asm.Public; f_ir_name: TEXT): M3IR_Asm.Public =
     RETURN result;
   END TeeBinWr;
 
-PROCEDURE BinWr (f_ir_name: TEXT): M3IR_Asm.Public =
-  VAR result: M3IR_Asm.Public;
+PROCEDURE BinWr (f_ir_name: TEXT): M3IR_Ops.Public =
+  VAR result: M3IR_Ops.Public;
   BEGIN
     ir_name := f_ir_name;
     IF ir_name = NIL THEN RETURN NIL END;
@@ -50,7 +50,7 @@ PROCEDURE Open (library (* or program *): TEXT;
                 f_ir_name (* Has suffix .ic or .mc *): TEXT;
                 backend_mode: Target.M3BackendMode_t
                ): M3IR.T =
-  VAR cgen: M3IR_Asm.Public := NIL;
+  VAR cgen: M3IR_Ops.Public := NIL;
   BEGIN
 
     (* C backend: *)

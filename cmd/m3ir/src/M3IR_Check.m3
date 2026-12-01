@@ -8,7 +8,7 @@
 MODULE M3IR_Check;
 
 IMPORT Wr, Thread, Fmt, Text, Stdio, IntIntTbl;
-IMPORT M3ID, M3IR, M3IR_Asm, Target, TargetMap;
+IMPORT M3ID, M3IR, M3IR_Ops, Target, TargetMap;
 
 FROM M3IR IMPORT Name, ByteOffset, CallingConvention;
 FROM M3IR IMPORT ByteSize, Alignment, Frequency, RuntimeError;
@@ -49,7 +49,7 @@ TYPE
         in_init      := 0;
         init_cursor  := 0;
 invoke := FALSE;
-        note_error   : M3IR_Asm.ErrorHandler := NIL;
+        note_error   : M3IR_Ops.ErrorHandler := NIL;
         runtime      : IntIntTbl.T := NIL;  (* Name -> BOOL *)
 (*        temps        : IntIntTbl.T  := NIL; (* Var -> line number *) *)
         stack        : ARRAY [0..50] OF Type;
@@ -337,7 +337,7 @@ PROCEDURE CrashAndBurn (msg: TEXT) =
 
 (*------------------------------------------------ READONLY configuration ---*)
 
-PROCEDURE set_error_handler (self: U;  p: M3IR_Asm.ErrorHandler) =
+PROCEDURE set_error_handler (self: U;  p: M3IR_Ops.ErrorHandler) =
   BEGIN
     self.note_error := p;
     self.child.set_error_handler (p);
@@ -1417,7 +1417,7 @@ PROCEDURE compare_exchange (self: U;  t: MType;  u: ZType;  r: IType;
                                PROCEDURE Compare_Swap.  The front end is putting
                                a T.Addr on the stack here, but all of the 
                                backends and the definition of compare_exchange
-                               in M3IR_Asm seem to suggest it is passed by value.
+                               in M3IR_Ops seem to suggest it is passed by value.
                                Then the local value is assigned-to, which would
                                lose the assignment.
                                I think this is the correct check to make here,

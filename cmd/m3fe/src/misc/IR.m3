@@ -10,7 +10,7 @@ MODULE IR;
 
 IMPORT Text, IntIntTbl, IntRefTbl, Fmt, Word;
 IMPORT Scanner, Error, Module, RunTyme;
-IMPORT M3, M3IR, M3IR_Asm, M3IR_Check, M3ID, RTIO, RTParams;
+IMPORT M3, M3IR, M3IR_Ops, M3IR_Check, M3ID, RTIO, RTParams;
 IMPORT Host, Target, TInt, TFloat, TWord, TargetMap, M3RT (**, RTObject **);
 
 VAR debug := FALSE;

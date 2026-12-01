@@ -26,7 +26,7 @@ IMPORT Wr;
 
 (* m3middle imports *)
 IMPORT M3Buf;
-IMPORT M3IR_Asm;
+IMPORT M3IR_Ops;
 IMPORT M3ID;
 IMPORT Target;
 IMPORT TargetMap;
@@ -1430,7 +1430,7 @@ PROCEDURE next_label (self: U; n: INTEGER := 1): Label =
 (*--------------------------------------------- READONLY configuration ---*)
 
 PROCEDURE set_error_handler
-  (<* UNUSED *> self: U; <* UNUSED *> p: M3IR_Asm.ErrorHandler) =
+  (<* UNUSED *> self: U; <* UNUSED *> p: M3IR_Ops.ErrorHandler) =
   BEGIN
     (* not used *)
   END set_error_handler;

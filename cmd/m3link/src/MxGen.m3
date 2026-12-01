@@ -5,7 +5,7 @@ MODULE MxGen;
 
 IMPORT Fmt, Wr, Thread, Stdio, Text;
 IMPORT Mx, MxRep, MxMap, M3ID, Target;
-IMPORT M3IR, M3IR_Asm, TInt, TargetMap;
+IMPORT M3IR, M3IR_Ops, TInt, TargetMap;
 
 CONST (* name-mangling done by the compiler & back-end *)
   BinderSuffix = ARRAY BOOLEAN OF TEXT { "_M3", "_I3" };

@@ -1,7 +1,7 @@
 MODULE M3C;
 
 IMPORT RefSeq, TextSeq, Wr, Text, IntRefTbl, IntIntTbl;
-IMPORT M3IR, M3IR_Asm, Target, TFloat, TargetMap, IntArraySort, Process;
+IMPORT M3IR, M3IR_Ops, Target, TFloat, TargetMap, IntArraySort, Process;
 IMPORT M3ID, TInt, TWord, ASCII, Thread, Stdio, Word, TextUtils;
 FROM TargetMap IMPORT CG_Bytes, CG_Size;
 FROM M3IR IMPORT Name, ByteOffset, CallingConvention;
@@ -10,7 +10,7 @@ FROM M3IR IMPORT Label, Sign, BitOffset, TypeUID;
 FROM M3IR IMPORT Type, ZType, AType, RType, IType, MType;
 FROM M3IR IMPORT CompareOp, ConvertOp, RuntimeError, MemoryOrder, AtomicOp;
 FROM Target IMPORT IRType;
-FROM M3IR_Asm IMPORT ErrorHandler;
+FROM M3IR_Ops IMPORT ErrorHandler;
 IMPORT M3IR_MultiPass, M3IR_DoNothing, IRIO_Binary, RTIO;
 IMPORT CharSeq, CharSeqRep, RTParams;
 FROM M3CConv IMPORT IntToDec, IntToHex, UIntToHex, INT32;
@@ -7405,7 +7405,7 @@ END zero;
 (*----------------------------------------------------------- conversions ---*)
 
 PROCEDURE loophole(self: T; from: ZType; to: ZType) =
-  (* Copied from M3IR_Asm...
+  (* Copied from M3IR_Ops...
      This used to say: "s0.to := LOOPHOLE(s0.from, to)"
      But CG requires and various backends provide more cases:
 
@@ -7419,7 +7419,7 @@ PROCEDURE loophole(self: T; from: ZType; to: ZType) =
   VAR
     cast, s0: Expr_t;
   BEGIN
-    (* As noted in the documentation from M3IR_Asm, this is a
+    (* As noted in the documentation from M3IR_Ops, this is a
     general-purpose conversion routine having little to do with the
     similarly named `LOOPHOLE` in section 2.7 of the language
     definition.

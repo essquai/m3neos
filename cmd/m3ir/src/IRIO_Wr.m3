@@ -8,7 +8,7 @@
 MODULE IRIO_Wr;
 
 IMPORT Wr, Text, IntRefTbl;
-IMPORT M3Buf, M3ID, M3IR, M3IR_Asm, Target, TInt AS TargetInt, TFloat;
+IMPORT M3Buf, M3ID, M3IR, M3IR_Ops, Target, TInt AS TargetInt, TFloat;
 
 FROM M3IR IMPORT Name, ByteOffset, TypeUID, CallingConvention;
 FROM M3IR IMPORT BitSize, ByteSize, Alignment, Frequency;
@@ -397,7 +397,7 @@ PROCEDURE next_label (u: U;  n: INTEGER := 1): Label =
 (*------------------------------------------------ READONLY configuration ---*)
 
 PROCEDURE set_error_handler (<*UNUSED*> u: U;
-                             <*UNUSED*> p: M3IR_Asm.ErrorHandler) =
+                             <*UNUSED*> p: M3IR_Ops.ErrorHandler) =
   BEGIN
     (* skip -- we don't generate any errors *)
   END set_error_handler;

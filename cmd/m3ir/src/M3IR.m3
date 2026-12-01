@@ -5,7 +5,7 @@
 (* Last modified on Tue Jun 20 16:02:46 PDT 1995 by kalsow     *)
 (*      modified on Tue May 25 14:13:23 PDT 1993 by muller     *)
 
-MODULE M3IR EXPORTS M3IR, M3IR_Asm;
+MODULE M3IR EXPORTS M3IR, M3IR_Ops;
 
 IMPORT Text, Word; 
 IMPORT Target;

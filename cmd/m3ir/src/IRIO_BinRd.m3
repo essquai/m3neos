@@ -4,7 +4,7 @@
 MODULE IRIO_BinRd;
 
 IMPORT Fmt, Rd, Stdio, Text, Thread, Word, Wr;
-IMPORT M3ID, M3IR, M3IR_Asm, IRIO_Binary;
+IMPORT M3ID, M3IR, M3IR_Ops, IRIO_Binary;
 IMPORT Target, TargetMap, TInt, TFloat, TWord;
 FROM M3IR IMPORT CompareOp, ConvertOp, AtomicOp, RuntimeError, MemoryOrder;
 

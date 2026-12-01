@@ -7,7 +7,7 @@
    on an M3IR.T.
 *)
 
-INTERFACE M3IR_Asm;
+INTERFACE M3IR_Ops;
 
 IMPORT Target, M3IR, M3ID;
 FROM M3IR IMPORT Type, MType, IType, RType, AType, ZType, Sign;
@@ -760,4 +760,4 @@ fetch_and_op (op: AtomicOp;  t: MType;  u: ZType;  order: MemoryOrder);
 
 END; (* TYPE Public *)
 
-END M3IR_Asm.
+END M3IR_Ops.

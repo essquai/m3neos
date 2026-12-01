@@ -1,6 +1,6 @@
 MODULE M3IR_MultiPass;
 
-IMPORT M3IR, M3IR_Asm, RefSeq, Target;
+IMPORT M3IR, M3IR_Ops, RefSeq, Target;
 FROM M3IR IMPORT Type, MType, IType, RType, AType, ZType, Sign;
 FROM M3IR IMPORT Name, Var, Proc, Alignment, TypeUID, Label;
 FROM M3IR IMPORT Frequency, CallingConvention, CompareOp, ConvertOp, AtomicOp;

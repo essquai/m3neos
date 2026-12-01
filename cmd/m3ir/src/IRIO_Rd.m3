@@ -8,7 +8,7 @@
 MODULE IRIO_Rd;
 
 IMPORT Text, Rd, IntIntTbl, Thread, Convert, Wr, Stdio, Fmt;
-IMPORT M3ID, M3IR, M3IR_Asm, Target, TInt, TFloat;
+IMPORT M3ID, M3IR, M3IR_Ops, Target, TInt, TFloat;
 FROM M3IR IMPORT CompareOp, ConvertOp, AtomicOp, RuntimeError;
 FROM M3IR IMPORT MemoryOrder;
 

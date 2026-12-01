@@ -1,6 +1,6 @@
 MODULE M3IR_AssertFalse;
 
-IMPORT M3IR, M3IR_Asm;
+IMPORT M3IR, M3IR_Ops;
 IMPORT Target;
 FROM M3IR IMPORT Name, ByteOffset, TypeUID, CallingConvention;
 FROM M3IR IMPORT BitSize, ByteSize, Alignment, Frequency;
@@ -225,7 +225,7 @@ AssertFalse();
 RETURN NIL;
 END declare_procedure;
 
-<*NOWARN*>PROCEDURE set_error_handler(self: T; p: M3IR_Asm.ErrorHandler) = BEGIN AssertFalse(); END set_error_handler;
+<*NOWARN*>PROCEDURE set_error_handler(self: T; p: M3IR_Ops.ErrorHandler) = BEGIN AssertFalse(); END set_error_handler;
 <*NOWARN*>PROCEDURE begin_unit(self: T; optimize: INTEGER) = BEGIN AssertFalse(); END begin_unit;
 <*NOWARN*>PROCEDURE end_unit(self: T) = BEGIN AssertFalse(); END end_unit;
 <*NOWARN*>PROCEDURE import_unit(self: T; name: Name) = BEGIN AssertFalse(); END import_unit;
