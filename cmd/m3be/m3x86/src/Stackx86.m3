@@ -21,7 +21,7 @@ FROM M3x86Rep IMPORT Operand, MVar, Regno, OLoc, VLoc, NRegs, Force, TypeIs64, O
 FROM M3x86Rep IMPORT RegistersForByteOperations, RegSet, FlToInt, x86Var, x86Proc, NoStore, SplitOperand, SplitMVar, GetTypeSize, GetOperandSize;
 FROM M3x86Rep IMPORT TypeIsSigned, TypeIsUnsigned, EAX, ECX, EDX, EBX, UnsignedType, MaximumShift, MinimumShift, BitCountMask, IntType;
 
-FROM Codex86 IMPORT Op, FOp, Cond, revcond;
+FROM Codex86 IMPORT Op, FOp, Cond, revcond, unscond;
 
 IMPORT RTIO;
 
@@ -66,6 +66,8 @@ REVEAL T = Public BRANDED "Stackx86.T" OBJECT
         pop := pop;
         doloadaddress := doloadaddress;
         dobin := dobin;
+        docmp64br := docmp64br;
+        docmp64set := docmp64set;
         dostoreind := dostoreind;
         doumul := doumul;
         doimul := doimul;
@@ -1170,6 +1172,82 @@ PROCEDURE dobin (t: T; op: Op; symmetric, overwritesdest: BOOLEAN; type: Type): 
 
     RETURN reversed;
   END dobin;
+
+(* Signed 64-bit ordered comparison, "s1 cond s0".  cond is one of L, LE, G, GE.
+ *
+ * dobin (oCMP) leaves the flags of a 64-bit compare as "cmp hi; jne end; cmp lo",
+ * which is right for EQ, NE and the unsigned conditions.  A signed condition
+ * read after it is wrong when the high words are equal: the low words are
+ * then compared as signed, but they must be compared as unsigned.
+ * So the high words decide with the signed condition and the low words
+ * decide with the unsigned one.
+ *)
+
+PROCEDURE cmp64_hi_cond (cond: Cond): Cond =
+  (* the signed condition that settles the answer from the high words alone *)
+  BEGIN
+    CASE cond OF
+    | Cond.L, Cond.LE => RETURN Cond.L;
+    | Cond.G, Cond.GE => RETURN Cond.G;
+    ELSE <* ASSERT FALSE *>
+    END;
+  END cmp64_hi_cond;
+
+PROCEDURE docmp64br (t: T; cond: Cond; label: Label) =
+  (* IF (s1 cond s0) GOTO label ; pop(2) *)
+  VAR
+    src, dest: INTEGER;
+    srcA, destA: ARRAY OperandPart OF Operand;
+    skip: Label;
+  BEGIN
+    IF findbin(t, TRUE, FALSE, dest, src) THEN
+      cond := revcond[cond];
+    END;
+
+    EVAL SplitOperand(t.vstack[src], srcA);
+    EVAL SplitOperand(t.vstack[dest], destA);
+
+    skip := t.cg.reserve_labels(1, TRUE);
+    t.cg.binOp(Op.oCMP, destA[1], srcA[1]);
+    t.cg.brOp(cmp64_hi_cond(cond), label);   (* high words decide: true *)
+    t.cg.brOp(Cond.NE, skip);                (* high words decide: false *)
+    t.cg.binOp(Op.oCMP, destA[0], srcA[0]);
+    t.cg.brOp(unscond[cond], label);         (* equal high words: low words, unsigned *)
+    t.cg.set_label(skip);
+
+    discard(t, 2);
+  END docmp64br;
+
+PROCEDURE docmp64set (t: T; cond: Cond; READONLY r: Operand) =
+  (* r := (s1 cond s0) as 0 or 1 ; pop(2)
+     r is a byte register that has already been zeroed (it must be, and it must
+     be locked so that findbin does not use it). *)
+  VAR
+    src, dest: INTEGER;
+    srcA, destA: ARRAY OperandPart OF Operand;
+    hi, done: Label;
+  BEGIN
+    IF findbin(t, TRUE, FALSE, dest, src) THEN
+      cond := revcond[cond];
+    END;
+    EVAL cmp64_hi_cond(cond); (* checks that cond is an ordered condition *)
+
+    EVAL SplitOperand(t.vstack[src], srcA);
+    EVAL SplitOperand(t.vstack[dest], destA);
+
+    hi   := t.cg.reserve_labels(1, TRUE);
+    done := t.cg.reserve_labels(1, TRUE);
+    t.cg.binOp(Op.oCMP, destA[1], srcA[1]);
+    t.cg.brOp(Cond.NE, hi);
+    t.cg.binOp(Op.oCMP, destA[0], srcA[0]);
+    t.cg.setccOp(r, unscond[cond]);          (* equal high words: low words, unsigned *)
+    t.cg.brOp(Cond.Always, done);
+    t.cg.set_label(hi);
+    t.cg.setccOp(r, cond);                   (* flags are still those of the high words *)
+    t.cg.set_label(done);
+
+    discard(t, 2);
+  END docmp64set;
 
 PROCEDURE dostoreind (t: T; o: ByteOffset; type: MType) =
   BEGIN

@@ -8,14 +8,14 @@
 
 INTERFACE Stackx86;
 
-FROM M3IR IMPORT Type, MType, ZType, IType, Sign, ByteOffset;
+FROM M3IR IMPORT Type, MType, ZType, IType, Sign, ByteOffset, Label;
 FROM M3IR_Ops IMPORT ErrorHandler;
 
 IMPORT M3x86Rep, Codex86, Wrx86, TIntN;
 FROM M3x86Rep IMPORT Operand, OLoc, MVar, Regno, Force, FlToInt;
 FROM M3x86Rep IMPORT x86Proc, x86Var, OperandPart, AllRegisters;
 
-FROM Codex86 IMPORT Op;
+FROM Codex86 IMPORT Op, Cond;
 
 (* "bounded" means the shift count has already been checked to be less than 32 or such,
  * unbounded means it might be arbitrarily high.
@@ -52,6 +52,8 @@ TYPE Public = OBJECT
         pop (READONLY mvar: MVar);
         doloadaddress (v: x86Var; o: ByteOffset);
         dobin (op: Op; symmetric, overwritesdest: BOOLEAN; type: Type): BOOLEAN;
+        docmp64br (cond: Cond; label: Label);
+        docmp64set (cond: Cond; READONLY r: Operand);
         dostoreind (o: ByteOffset; type: MType);
         doumul ();
         doimul ();

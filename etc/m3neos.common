@@ -498,13 +498,9 @@ X11_WITH_SHARED_MEM = TRUE
 % they can be set "permanently" here in the config file or in as needed
 % in user's m3makefiles.
 
-M3_FRONT_FLAGS = [ ]
-if equal(M3_BACKEND, "C")
-   or equal(M3_BACKEND, "Llvm")
-   or equal(M3_BACKEND, "Wasm")
-
-    M3_FRONT_FLAGS = ["-unfold_nested_procs", "-check_procs" ]
-
+M3_FRONT_FLAGS = [ "-unfold_nested_procs" ]
+if not equal(M3_BACKEND, "X86")
+    M3_FRONT_FLAGS += "-check_procs"
 end
 
 M3_OPTIONS = [ ]

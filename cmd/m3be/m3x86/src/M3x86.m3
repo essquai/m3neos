@@ -1569,6 +1569,15 @@ PROCEDURE if_compare (u: U;  type: ZType;  op: CompareOp;  label: Label;
       u.wr.NL    ();
     END;
 
+    IF type = Type.Int64 AND op IN SET OF CompareOp {CompareOp.GT, CompareOp.GE,
+                                                     CompareOp.LT, CompareOp.LE} THEN
+      (* signed 64-bit ordered compare: the generic flags are wrong when the
+         high words are equal, see Stackx86.docmp64br *)
+      u.vstack.unlock();
+      u.vstack.docmp64br(cond, label);
+      RETURN;
+    END;
+
     CASE type OF
     | Type.Word32, Type.Int32, Type.Word64, Type.Int64, Type.Addr =>
         u.vstack.unlock();
@@ -2117,11 +2126,17 @@ PROCEDURE compare (u: U;  type: ZType; result_type: IType;  op: CompareOp) =
       u.vstack.unlock();
       r := u.vstack.freereg(RegistersForByteOperations, operandPart := 0);
       u.cg.binOp(Op.oXOR, u.cg.reg[r], u.cg.reg[r]);
-      reversed := u.vstack.dobin(Op.oCMP, TRUE, FALSE, type);
-      IF reversed THEN
-        cond := revcond[cond];
+      IF type = Type.Int64 AND op IN SET OF CompareOp {CompareOp.GT, CompareOp.GE,
+                                                       CompareOp.LT, CompareOp.LE} THEN
+        (* signed 64-bit ordered compare: see Stackx86.docmp64set *)
+        u.vstack.docmp64set(cond, u.cg.reg[r]);
+      ELSE
+        reversed := u.vstack.dobin(Op.oCMP, TRUE, FALSE, type);
+        IF reversed THEN
+          cond := revcond[cond];
+        END;
+        u.cg.setccOp(u.cg.reg[r], cond);
       END;
-      u.cg.setccOp(u.cg.reg[r], cond);
     ELSE
       u.vstack.unlock();
       IF op IN SET OF CompareOp{CompareOp.LE, CompareOp.GT} THEN
