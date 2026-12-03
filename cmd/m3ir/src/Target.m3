@@ -289,7 +289,7 @@ PROCEDURE InitCallingConventions(backend_mode: M3BackendMode_t;
         cc.results_on_left    := FALSE;
         cc.standard_structs   := TRUE;
       ELSIF x86 THEN
-        cc.args_left_to_right := TRUE;
+        cc.args_left_to_right := FALSE;
         cc.results_on_left    := TRUE;
         cc.standard_structs   := TRUE;
       ELSE (* gcc-derived back end. *)
