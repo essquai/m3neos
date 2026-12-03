@@ -54,6 +54,7 @@ TYPE Public = OBJECT
         dobin (op: Op; symmetric, overwritesdest: BOOLEAN; type: Type): BOOLEAN;
         docmp64br (cond: Cond; label: Label);
         docmp64set (cond: Cond; READONLY r: Operand);
+        docheck64 (READONLY imm: TIntN.T; cond: Cond; label: Label);
         dostoreind (o: ByteOffset; type: MType);
         doumul ();
         doimul ();

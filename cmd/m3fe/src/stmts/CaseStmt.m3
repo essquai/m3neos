@@ -9,7 +9,7 @@
 MODULE CaseStmt;
 
 IMPORT IR, Expr, Stmt, StmtRep, Type, Error, Target, TInt, Host;
-IMPORT EnumExpr, Token, IntegerExpr, Scanner, Word, ErrType;
+IMPORT EnumExpr, Token, IntegerExpr, Scanner, Word, ErrType, LInt;
 FROM Scanner IMPORT Match, GetToken, Fail, cur;
 
 TYPE
@@ -22,6 +22,8 @@ TYPE
         badLabels: BOOLEAN  := FALSE;
         elseBody : Stmt.T   := NIL;
         nCases   : INTEGER  := 0;
+        cg       : IR.Type;          (* IR type of the selector *)
+        tmin, tmax: Target.Int;      (* range of that type *)
       OVERRIDES
         check       := Check;
         compile     := Compile;
@@ -119,6 +121,13 @@ PROCEDURE Check (p: P;  VAR cs: Stmt.CheckState) =
     (* check out the selector *)
     Expr.TypeCheck (p.expr, cs);
     type := Expr.TypeOf (p.expr);
+    IF Type.IsSubtype (type, LInt.T) THEN
+      p.cg := Target.Longint.cg_type;
+      p.tmin := Target.Longint.min;  p.tmax := Target.Longint.max;
+    ELSE
+      p.cg := Target.Integer.cg_type;
+      p.tmin := Target.Integer.min;  p.tmax := Target.Integer.max;
+    END;
     IF NOT Type.IsOrdinal (type) THEN
       Error.Msg ("invalid expression type for case selector");
       p.badLabels := TRUE;
@@ -155,7 +164,7 @@ PROCEDURE Check (p: P;  VAR cs: Stmt.CheckState) =
 
     (* check for a complete tree *)
     Expr.GetBounds (p.expr, minE, maxE);
-    p.complete := p.hasElse OR CompleteTree (p.tree, minE, maxE);
+    p.complete := p.hasElse OR CompleteTree (p, p.tree, minE, maxE);
     IF (NOT p.complete) AND (NOT p.badLabels) THEN
       Scanner.offset := p.origin;
       Error.Warn (1, "CASE statement does not handle all possible values");
@@ -245,7 +254,7 @@ PROCEDURE AddToTree (p: P;  old, new: Tree): Tree =
     RETURN old;
   END AddToTree;
 
-PROCEDURE CompleteTree (t: Tree;  min, max: Target.Int): BOOLEAN =
+PROCEDURE CompleteTree (p: P;  t: Tree;  min, max: Target.Int): BOOLEAN =
   VAR x, y: Target.Int;
   BEGIN
     WHILE (t # NIL) DO
@@ -256,25 +265,25 @@ PROCEDURE CompleteTree (t: Tree;  min, max: Target.Int): BOOLEAN =
         AND TInt.Subtract (max, t.max, y)
         AND TInt.LT (y, x) THEN
         IF TInt.Add (t.max, TInt.One, x)
-          AND NOT TInt.LT (x, Target.Integer.min)
-          AND NOT TInt.LT (Target.Integer.max, x) THEN
-          IF NOT CompleteTree (t.greater, x, max) THEN RETURN FALSE END;
+          AND NOT TInt.LT (x, p.tmin)
+          AND NOT TInt.LT (p.tmax, x) THEN
+          IF NOT CompleteTree (p, t.greater, x, max) THEN RETURN FALSE END;
         END;
         IF NOT TInt.Subtract (t.min, TInt.One, max)
-          OR TInt.LT (x, Target.Integer.min)
-          OR TInt.LT (Target.Integer.max, x) THEN
+          OR TInt.LT (x, p.tmin)
+          OR TInt.LT (p.tmax, x) THEN
           RETURN TRUE;
         END;
         t := t.less;
       ELSE
         IF TInt.Subtract (t.min, TInt.One, x)
-          AND NOT TInt.LT (x, Target.Integer.min)
-          AND NOT TInt.LT (Target.Integer.max, x) THEN
-          IF NOT CompleteTree (t.less, min, x) THEN RETURN FALSE END;
+          AND NOT TInt.LT (x, p.tmin)
+          AND NOT TInt.LT (p.tmax, x) THEN
+          IF NOT CompleteTree (p, t.less, min, x) THEN RETURN FALSE END;
         END;
         IF NOT TInt.Add (t.max, TInt.One, min)
-          OR TInt.LT (x, Target.Integer.min)
-          OR TInt.LT (Target.Integer.max, x) THEN
+          OR TInt.LT (x, p.tmin)
+          OR TInt.LT (p.tmax, x) THEN
           RETURN TRUE;
         END;
         t := t.greater;  
@@ -288,7 +297,7 @@ PROCEDURE Compile (p: P): Stmt.Outcomes =
       min_L, max_L: INTEGER;
   BEGIN
     (* find the smallest label *)
-    minL := Target.Integer.max;
+    minL := p.tmax;
     t := p.tree;
     WHILE (t # NIL) DO
       minL := t.min;
@@ -296,7 +305,7 @@ PROCEDURE Compile (p: P): Stmt.Outcomes =
     END;
 
     (* find the largest label *)
-    maxL := Target.Integer.min;
+    maxL := p.tmin;
     t := p.tree;
     WHILE (t # NIL) DO
       maxL := t.max;
@@ -306,7 +315,8 @@ PROCEDURE Compile (p: P): Stmt.Outcomes =
     (* collapse adjacent tree nodes *)
     p.tree := FlattenTree (p.tree, NIL);
 
-    IF TInt.ToInt (minL, min_L) AND TInt.ToInt (maxL, max_L)
+    IF (p.cg = Target.Integer.cg_type)
+      AND TInt.ToInt (minL, min_L) AND TInt.ToInt (maxL, max_L)
       AND ShouldBeIndexed (p, max_L, min_L) THEN
       (* generate an indexed table branch *)
       oc := GenIndexedBranch (p, min_L, max_L, minL, maxL);
@@ -485,15 +495,15 @@ PROCEDURE GenIfTable (p: P): Stmt.Outcomes =
       IR.Gen_location (t.origin);
       IF TInt.LT (next, t.min) THEN
         IR.Push (x);
-        IR.Load_integer (Target.Integer.cg_type, t.min);
-        IR.If_compare (Target.Integer.cg_type, IR.Cmp.LT, l_else, IR.Never);
+        IR.Load_integer (p.cg, t.min);
+        IR.If_compare (p.cg, IR.Cmp.LT, l_else, IR.Never);
       END;
       IR.Push (x);
-      IR.Load_integer (Target.Integer.cg_type, t.max);
-      IR.If_compare (Target.Integer.cg_type, IR.Cmp.LE, l_bodies+t.body, IR.Maybe);
+      IR.Load_integer (p.cg, t.max);
+      IR.If_compare (p.cg, IR.Cmp.LE, l_bodies+t.body, IR.Maybe);
       IF NOT TInt.Add (t.max, TInt.One, next)
-        OR TInt.LT (next, Target.Integer.min)
-        OR TInt.LT (Target.Integer.max, next) THEN
+        OR TInt.LT (next, p.tmin)
+        OR TInt.LT (p.tmax, next) THEN
         IF (t.greater # NIL) THEN Error.Msg ("case label too large") END;
         next := t.max;
       END;

@@ -18,7 +18,7 @@ FROM M3IR IMPORT Type, MType, ZType, IType, Sign, Label, ByteOffset;
 FROM M3IR_Ops IMPORT ErrorHandler;
 
 FROM M3x86Rep IMPORT Operand, MVar, Regno, OLoc, VLoc, NRegs, Force, TypeIs64, OperandPart, RegName, OperandSize, TZero, AllRegisters;
-FROM M3x86Rep IMPORT RegistersForByteOperations, RegSet, FlToInt, x86Var, x86Proc, NoStore, SplitOperand, SplitMVar, GetTypeSize, GetOperandSize;
+FROM M3x86Rep IMPORT RegistersForByteOperations, RegSet, FlToInt, x86Var, x86Proc, NoStore, SplitOperand, SplitImm, SplitMVar, GetTypeSize, GetOperandSize;
 FROM M3x86Rep IMPORT TypeIsSigned, TypeIsUnsigned, EAX, ECX, EDX, EBX, UnsignedType, MaximumShift, MinimumShift, BitCountMask, IntType;
 
 FROM Codex86 IMPORT Op, FOp, Cond, revcond, unscond;
@@ -68,6 +68,7 @@ REVEAL T = Public BRANDED "Stackx86.T" OBJECT
         dobin := dobin;
         docmp64br := docmp64br;
         docmp64set := docmp64set;
+        docheck64 := docheck64;
         dostoreind := dostoreind;
         doumul := doumul;
         doimul := doimul;
@@ -1218,6 +1219,32 @@ PROCEDURE docmp64br (t: T; cond: Cond; label: Label) =
     discard(t, 2);
   END docmp64br;
 
+PROCEDURE docheck64 (t: T; READONLY imm: TIntN.T; cond: Cond; label: Label) =
+  (* IF (s0 cond imm) GOTO label, with s0 a signed 64-bit value.  s0 is left
+     on the stack.  Same scheme as docmp64br: the high words decide with the
+     signed condition when they differ, the low words (unsigned) when equal.
+     A single cmp/jcc on the pair would read the low word as signed. *)
+  VAR
+    stack0: INTEGER;
+    opA: ARRAY OperandPart OF Operand;
+    immA: ARRAY OperandPart OF TIntN.T;
+    skip: Label;
+  BEGIN
+    unlock(t);
+    stack0 := pos(t, 0, "docheck64");
+    find(t, stack0, Force.anyreg);
+    EVAL SplitOperand(t.vstack[stack0], opA);
+    EVAL SplitImm(Type.Int64, imm, immA);
+
+    skip := t.cg.reserve_labels(1, TRUE);
+    t.cg.immOp(Op.oCMP, opA[1], immA[1]);
+    t.cg.brOp(cmp64_hi_cond(cond), label);   (* high words decide: true *)
+    t.cg.brOp(Cond.NE, skip);                (* high words decide: false *)
+    t.cg.immOp(Op.oCMP, opA[0], immA[0]);
+    t.cg.brOp(unscond[cond], label);         (* equal high words: low words, unsigned *)
+    t.cg.set_label(skip);
+  END docheck64;
+
 PROCEDURE docmp64set (t: T; cond: Cond; READONLY r: Operand) =
   (* r := (s1 cond s0) as 0 or 1 ; pop(2)
      r is a byte register that has already been zeroed (it must be, and it must
@@ -1510,6 +1537,7 @@ PROCEDURE doneg (t: T; stack_position := 0) =
 
 PROCEDURE doabs (t: T) =
   VAR lab: Label;
+      opA: ARRAY OperandPart OF Operand;
   BEGIN
     unlock(t);
     WITH stack0 = pos(t, 0, "doabs"),
@@ -1522,7 +1550,15 @@ PROCEDURE doabs (t: T) =
         find(t, stack0, Force.anytemp);
 
         IF (stop0.loc = OLoc.mem) OR (GetOperandSize(stop0) > 1) THEN
-          t.cg.immOp(Op.oCMP, stop0, TZero);
+          IF GetOperandSize(stop0) > 1 THEN
+            (* the sign of a 64-bit value is the sign of its high word; a
+               compare of the pair against zero reads the low word as signed
+               when the high words are equal (see docmp64br) *)
+            EVAL SplitOperand(stop0, opA);
+            t.cg.immOp(Op.oCMP, opA[1], TZero);
+          ELSE
+            t.cg.immOp(Op.oCMP, stop0, TZero);
+          END;
 
           lab := t.cg.reserve_labels(1, TRUE);
 
@@ -2535,7 +2571,8 @@ CONST maxmincond = ARRAY MaxMin OF MaxMinCond {
                } };
 
 PROCEDURE domaxmin (t: T; type: ZType; maxmin: MaxMin) =
-  VAR lab, end: Label;
+  VAR lab, end, move: Label;
+      destA, srcA: ARRAY OperandPart OF Operand;
       src, dest: INTEGER;
       ftop_inmem: BOOLEAN;
       cond: Cond;
@@ -2585,6 +2622,37 @@ PROCEDURE domaxmin (t: T; type: ZType; maxmin: MaxMin) =
       WITH destop = t.vstack[dest],
            srcop = t.vstack[src] DO
 
+        IF type = Type.Int64 THEN
+          (* A signed 64-bit compare cannot be one cmp and one signed jcc:
+             the low words must be compared unsigned.  The high words decide
+             when they differ; see docmp64br.  The shape of the code is that
+             of the 32-bit case below. *)
+          IF destop.loc = OLoc.register OR srcop.loc = OLoc.imm THEN
+            IF srcop.loc = OLoc.register OR srcop.loc = OLoc.imm THEN
+              cond := maxmincond[maxmin][type].regreg;
+            ELSE
+              cond := maxmincond[maxmin][type].regmem;
+            END;
+          ELSE
+            cond := maxmincond[maxmin][type].memreg;
+          END;
+          EVAL SplitOperand(destop, destA);
+          EVAL SplitOperand(srcop, srcA);
+          lab  := t.cg.reserve_labels(1, TRUE);
+          move := t.cg.reserve_labels(1, TRUE);
+          t.cg.binOp(Op.oCMP, destA[1], srcA[1]);
+          t.cg.brOp(cmp64_hi_cond(cond), lab);   (* high words decide: keep *)
+          t.cg.brOp(Cond.NE, move);              (* high words decide: move *)
+          t.cg.binOp(Op.oCMP, destA[0], srcA[0]);
+          t.cg.brOp(unscond[cond], lab);         (* equal high words: low, unsigned *)
+          t.cg.set_label(move);
+          IF destop.loc = OLoc.register OR srcop.loc = OLoc.imm THEN
+            t.cg.movOp(destop, srcop);
+          ELSE
+            t.cg.movOp(srcop, destop);
+          END;
+          t.cg.set_label(lab);
+        ELSE
         t.cg.binOp(Op.oCMP, destop, srcop);
         lab := t.cg.reserve_labels(1, TRUE);
         IF destop.loc = OLoc.register OR srcop.loc = OLoc.imm THEN
@@ -2599,6 +2667,7 @@ PROCEDURE domaxmin (t: T; type: ZType; maxmin: MaxMin) =
           t.cg.movOp(srcop, destop);
         END;
         t.cg.set_label(lab);
+        END;
 
         newdest(t, destop);
         IF reversed THEN

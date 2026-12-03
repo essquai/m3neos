@@ -3434,6 +3434,14 @@ PROCEDURE check_lo (u: U;  type: IType;  READONLY j: Target.Int;  code: RuntimeE
         IF TIntN.LT(u.vstack.op(stack0).imm, i) THEN
           reportfault(u, code);
         END
+      ELSIF type = Type.Int64 THEN
+        (* the register bounds describe one 32-bit register, not the pair,
+           and a plain cmp/jcc reads the low word as signed: see
+           Stackx86.docheck64 *)
+        safelab := u.cg.reserve_labels(1, TRUE);
+        u.vstack.docheck64(i, Cond.GE, safelab);
+        reportfault(u, code);
+        u.cg.set_label(safelab);
       ELSE
         u.vstack.find(stack0, Force.anyreg);
         IF TIntN.GE(u.vstack.lower(u.vstack.reg(stack0)), i) THEN
@@ -3471,6 +3479,11 @@ PROCEDURE check_hi (u: U;  type: IType;  READONLY j: Target.Int;  code: RuntimeE
         IF TIntN.LT(i, u.vstack.op(stack0).imm) THEN
           reportfault(u, code);
         END
+      ELSIF type = Type.Int64 THEN
+        safelab := u.cg.reserve_labels(1, TRUE);
+        u.vstack.docheck64(i, Cond.LE, safelab);
+        reportfault(u, code);
+        u.cg.set_label(safelab);
       ELSE
         u.vstack.find(stack0, Force.anyreg);
         IF TIntN.LE(u.vstack.upper(u.vstack.reg(stack0)), i) THEN
@@ -3511,6 +3524,13 @@ PROCEDURE check_range (u: U;  type: IType;  READONLY xa, xb: Target.Int;  code: 
         IF TIntN.LT(lo, a) OR TIntN.LT(b, lo) THEN
           reportfault(u, code);
         END;
+        RETURN;
+      END;
+
+      IF type = Type.Int64 THEN
+        (* two 64-bit checks, no register-bounds shortcuts *)
+        check_lo(u, type, xa, code);
+        check_hi(u, type, xb, code);
         RETURN;
       END;
 
