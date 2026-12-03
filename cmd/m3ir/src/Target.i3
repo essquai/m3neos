@@ -39,7 +39,7 @@ TYPE
   M3BackendMode_t =
   { C,          (* "0"  -- use m3C backend to produce C     *)
     Llvm,       (* "1"  -- call m3llhost to produce bitcode *)
-    Binaryen,   (* "2"  -- call m3wasm to produce wasm      *)
+    X86,        (* "2"  -- call m3x86 to produce object     *)
     Wasm        (* "3"  -- call m3llwasm to produce bitcode *)
   };
 
@@ -47,14 +47,14 @@ CONST
   BackendModeStrings = ARRAY M3BackendMode_t OF TEXT
   { "C",
     "Llvm",
-    "Binaryen",
+    "X86",
     "Wasm"
   };
 
   TYPE MT = M3BackendMode_t; 
 
-  CONST BackendBinaryenSet = SET OF M3BackendMode_t { MT.Binaryen };
-    (* WASM via Binaryen API *)
+  CONST BackendX86Set = SET OF M3BackendMode_t { MT.X86 };
+    (* X86 object code directly *)
 
   CONST BackendLlvmSet = SET OF M3BackendMode_t { MT.Llvm, MT.Wasm }; 
     (* Native OR Wasm via Llc *)
@@ -66,7 +66,7 @@ CONST
     {
       MT.C,
       MT.Llvm,
-      MT.Binaryen,
+      MT.X86,
       MT.Wasm
     }; 
   

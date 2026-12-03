@@ -110,6 +110,7 @@ REVEAL
       (* the target triple and data rep passed in from user. *)
       targetTriple: TEXT;
       dataRep     : TEXT;
+      features    : TEXT;  (* "target-features" attribute; "" = none *)
 
       (* Are we generating for windows.  Primarily for type of debug output *)
       isWindows: BOOLEAN := FALSE;
@@ -865,7 +866,7 @@ PROCEDURE NewArrayRefOfuint64 (            ElemCt: CARDINAL;
 
 (* EXPORTED: *)
 PROCEDURE New (output               : Wr.T;
-               targetTriple, dataRep: TEXT;
+               targetTriple, dataRep, features: TEXT;
                m3llvmDebugLev       : m3llvmDebugLevTyp;
                genDebug             : BOOLEAN            ): M3IR.T =
   VAR mbuf := M3Buf.New();
@@ -873,6 +874,7 @@ PROCEDURE New (output               : Wr.T;
     M3Buf.AttachDrain(mbuf, output);
     RETURN NEW(U, wr := output, buf := mbuf, buf_len := 0,
                targetTriple := targetTriple, dataRep := dataRep,
+               features := features,
                structTable := NEW(IntRefTbl.Default).init(20),
                debugTable := NEW(IntRefTbl.Default).init(20),
                labelTable := NEW(IntRefTbl.Default).init(20),
@@ -1352,10 +1354,12 @@ PROCEDURE BuildFunc (self: U; p: Proc) =
        LLVM.AddAttributeAtIndex(mlProc.lvProc, LLVM.AttributeFunctionIndex,
        EnumAttr("nounwind")); *)
 
-    (* target dependent attrs.  The target triple needs to be checked to
-       determine which flags make sense. *)
-    LLVM.AddTargetDependentFunctionAttr(
-      mlProc.lvProc, "target-features", "+fxsr,+mmx,+sse,+sse2,+x87");
+    (* target dependent attrs.  The features string comes from the DT table
+       in Main.m3; the empty string sets no "target-features" attribute. *)
+    IF Text.Length(self.features) > 0 THEN
+      LLVM.AddTargetDependentFunctionAttr(
+        mlProc.lvProc, "target-features", self.features);
+    END;
     LLVM.AddTargetDependentFunctionAttr(
       mlProc.lvProc, "unsafe-fp-math", "false");
     LLVM.AddTargetDependentFunctionAttr(

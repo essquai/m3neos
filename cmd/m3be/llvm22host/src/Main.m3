@@ -11,7 +11,7 @@ IMPORT LLVM_HOST, Version;
 CONST DefaultBinOutFileName = "m3test.ll";
 CONST DefaultExecutableName = "m3llhost";
 
-CONST MaxTargets = 43;
+CONST MaxTargets = 44;
 
 TYPE
   (*
@@ -37,6 +37,8 @@ TYPE
 
   DT = RECORD
     target, triple, dataRep : TEXT;
+    features : TEXT;   (* LLVM "target-features" function attribute, e.g.
+                          "+x87".  The empty string sets no attribute. *)
     valid : BOOLEAN;
   END;
   ArrDT = ARRAY [0..MaxTargets-1] OF DT;
@@ -45,133 +47,141 @@ VAR
  targetArr := ArrDT{
     DT{"AMD64_LINUX",
        "x86_64-pc-linux-gnu",
-       "e-m:e-p:64:64-i64:64-f80:128-n8:16:32:64-S128", TRUE},
+       "e-m:e-p:64:64-i64:64-f80:128-n8:16:32:64-S128", "+fxsr,+mmx,+sse,+sse2,+x87", TRUE},
     DT{"I386_LINUX",
        "i686-pc-linux-gnu",
-       "e-m:e-p:32:32-i32:32-i64:32:64-f80:128-n8:16:32:64-S128", TRUE},
+       "e-m:e-p:32:32-i32:32-i64:32:64-f80:128-n8:16:32:64-S128", "+fxsr,+mmx,+sse,+sse2,+x87", TRUE},
     DT{"AMD64_NT",
        "x86_64-pc-windows-msvc",
-       "e-m:w-i64:64-f80:128-n8:16:32:64-S128", TRUE},
+       "e-m:w-i64:64-f80:128-n8:16:32:64-S128", "+fxsr,+mmx,+sse,+sse2,+x87", TRUE},
     DT{"I386_NT",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", TRUE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", TRUE},
     DT{"ALPHA32_VMS",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"ALPHA64_VMS",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"ALPHA_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"ALPHA_OPENBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"AMD64_DARWIN",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"AMD64_FREEBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"AMD64_MINGW",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"AMD64_NETBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"AMD64_OPENBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"AMD64_SOLARIS",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"ARM64_DARWIN",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"ARM64_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"ARMEL_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"ARM_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_CYGWIN",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_DARWIN",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_FREEBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_INTERIX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_MINGW",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_NETBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_OPENBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"I386_SOLARIS",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"IA64_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"MIPS64EL_OPENBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"MIPS64_OPENBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"PA32_HPUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"PA64_HPUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"PPC32_OPENBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"PPC64_DARWIN",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"PPC_DARWIN",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"PPC_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"RISCV64_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"SOLgnu",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"SOLsun",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"SPARC32_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"SPARC32_SOLARIS",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"SPARC64_LINUX",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"SPARC64_OPENBSD",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE},
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
     DT{"SPARC64_SOLARIS",
        "i686-pc-windows-msvc",
-       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", FALSE}
+       "e-m:x-p:32:32-i64:64-f80:32-n8:16:32-a:0:32-S32", "+fxsr,+mmx,+sse,+sse2,+x87", FALSE},
+    (* i686 freestanding ELF; datalayout as printed by clang 22 for
+       --target=i686-none-elf.  Keep this entry last: GetTargetDesc falls
+       back to index 0 for an unknown name. *)
+    DT{"i686",
+       "i686-unknown-none-elf",
+       "e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i128:128-f64:32:64-f80:32-n8:16:32-S128",
+       "+cmov,+cx8,+x87",   (* x87 only: the kernel has not enabled SSE *)
+       TRUE}
     };
 
 VAR GExecutableName: TEXT := DefaultExecutableName;
@@ -403,7 +413,7 @@ PROCEDURE DoIt () =
     wr_out: Wr.T := NIL;         (* Not currently being used. *)
     LM3llvmDebugLev: LLVM_HOST.m3llvmDebugLevTyp;
     cg             : LLVM_HOST.U;
-    triple,dataRep : TEXT;
+    triple,dataRep,features : TEXT;
     targetIndex : INTEGER;
   BEGIN
     Init();
@@ -418,6 +428,7 @@ PROCEDURE DoIt () =
     targetIndex := GetTargetDesc(GCharTarget);
     triple := targetArr[targetIndex].triple;
     dataRep := targetArr[targetIndex].dataRep;
+    features := targetArr[targetIndex].features;
     IF NOT targetArr[targetIndex].valid THEN
       IO.Put("Warning (m3llvm) : Untested target datarep\n");
     END;
@@ -453,7 +464,7 @@ PROCEDURE DoIt () =
     (* LM3llvmDebugLev := 0; *)
 
     cg := LLVM_HOST.New(
-            wr_out, triple, dataRep, LM3llvmDebugLev, GGenDebug);
+            wr_out, triple, dataRep, features, LM3llvmDebugLev, GGenDebug);
 
     IF GInIsBinary THEN
       IRIO_BinRd.Inhale(rd_in, cg);

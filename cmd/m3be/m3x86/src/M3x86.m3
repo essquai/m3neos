@@ -259,6 +259,10 @@ CONST
     (* 1 => -1     2 => -2      3  4 => -4      5  6  7  8 => -8 *)
     { 16_FFFFFFFF, 16_FFFFFFFE, 0, 16_FFFFFFFC, 0, 0, 0, 16_FFFFFFF8 };
 
+CONST
+  SymPrefix = "";
+  (* ELF: undecorated; original Win32 needs "_" *)
+
 (*---------------------------------------------------------------------------*)
 
 PROCEDURE New (logfile: Wr.T; obj: M3ObjFile.T): M3IR.T =
@@ -702,9 +706,9 @@ PROCEDURE NewVar (u: U; type: Type; uid: TypeUID; s: ByteSize; a: Alignment;
     IF name = M3ID.NoID THEN
       v.name := M3ID.Add("T$" & Fmt.Int(v.tag));
     ELSIF uid = -1 THEN
-      v.name := M3ID.Add("_M" & M3ID.ToText(name));
+      v.name := M3ID.Add(SymPrefix & "M" & M3ID.ToText(name));
     ELSE
-      v.name := M3ID.Add("_" & M3ID.ToText(name));
+      v.name := M3ID.Add(SymPrefix & M3ID.ToText(name));
     END;
 
     INC (u.next_var);
@@ -873,9 +877,9 @@ PROCEDURE mangle_procname (base: M3ID.T; arg_size: INTEGER;
     END;
 
     IF std_call THEN
-      RETURN M3ID.Add(Fmt.F ("_%s@%s", txt, Fmt.Int (arg_size)));
+      RETURN M3ID.Add(Fmt.F ("%s%s@%s", SymPrefix, txt, Fmt.Int (arg_size)));
     ELSE
-      RETURN M3ID.Add(Fmt.F ("_%s",    txt));
+      RETURN M3ID.Add(SymPrefix & txt);
     END;
   END mangle_procname;
 

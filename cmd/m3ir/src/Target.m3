@@ -269,8 +269,8 @@ PROCEDURE Init (system: TEXT; in_OS_name: TEXT; backend_mode: M3BackendMode_t): 
 
 PROCEDURE InitCallingConventions(backend_mode: M3BackendMode_t;
                                  target_has_calling_conventions: BOOLEAN) =
-  VAR llvm     := backend_mode IN BackendLlvmSet;
-  VAR binaryen := backend_mode IN BackendBinaryenSet;
+  VAR llvm := backend_mode IN BackendLlvmSet;
+  VAR x86  := backend_mode IN BackendX86Set;
 
   PROCEDURE New(name: TEXT; id: [0..1]): CallingConvention =
     VAR cc := NEW(CallingConvention, name := name);
@@ -288,7 +288,7 @@ PROCEDURE InitCallingConventions(backend_mode: M3BackendMode_t;
         cc.args_left_to_right := TRUE;
         cc.results_on_left    := FALSE;
         cc.standard_structs   := TRUE;
-      ELSIF binaryen THEN
+      ELSIF x86 THEN
         cc.args_left_to_right := TRUE;
         cc.results_on_left    := TRUE;
         cc.standard_structs   := TRUE;

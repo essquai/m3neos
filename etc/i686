@@ -1,0 +1,39 @@
+%
+% i686 freestanding ELF target (no OS).  DRAFT, untested.
+% Adapted from etc/x86_64 and etc/wasm32.  Select with -DTARGET=i686.
+%
+% Baseline CPU is Pentium Pro class: x87 floating point, no SSE.
+
+SYSTEM_CC = "cc -g -m32 -ffreestanding -fno-pie -fno-pic -fno-stack-protector"
+SYSTEM_CXXC = "c++ -g -m32 -ffreestanding -fno-pie -fno-pic"
+
+readonly SYSTEM_ASM = "as --32"
+
+readonly TARGET_ARCH = "I386"
+readonly TARGET_ENDIAN = "LITTLE"   % { "BIG" OR "LITTLE" }
+readonly WORD_SIZE = "32BITS"       % { "32BITS" or "64BITS" }
+M3_PARALLEL_BACK = 20
+
+readonly TARGET_OS = "POSIX"
+
+M3_MAIN_M3CC = TRUE
+
+if not defined ("SYSTEM_CXXXC")
+   SYSTEM_CXXXC = SYSTEM_CC
+end
+
+% The image is linked by hand with ld and a linker script (see harness).
+SYSTEM_LD = "ld -m elf_i386 -nostdlib -z noexecstack"
+
+% no shared libraries on a bare target
+proc AdjustShared(shared) is
+  return FALSE
+end
+
+% PIC would reference _GLOBAL_OFFSET_TABLE_, which does not exist here
+llvmback_pic = "-relocation-model=static"
+
+% pin the baseline CPU: llc's generic 32-bit default may enable SSE
+llvmback_features = "-mcpu=i686"
+
+include("Unix.common")

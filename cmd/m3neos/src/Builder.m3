@@ -1367,7 +1367,6 @@ PROCEDURE PushOneM3 (s: State;  u: M3Unit.T): BOOLEAN =
     DoRunM3llhost : BOOLEAN := FALSE;
     DoRunM3llwasm : BOOLEAN := FALSE;
     DoRunLlc :BOOLEAN := FALSE;
-    DoRunM3wasm : BOOLEAN := FALSE;
     DoWriteAsm : BOOLEAN := FALSE; (* Pass asm option to code generator. *)  
     DoRunC : BOOLEAN := FALSE; 
     ok := FALSE;
@@ -1384,7 +1383,7 @@ PROCEDURE PushOneM3 (s: State;  u: M3Unit.T): BOOLEAN =
       Llvm boot?              : m3 => ml (using m3llhost)
       Llvm                    : m3 => mc =>(using m3llhost) mb =>(using llc) o 
       Wasm                    : m3 => mc =>(using m3llwasm) mb =>(using llc) o
-      Binaryen                : m3 => mc =>(using m3wasm) wasm
+      X86                     : m3 => m3x86 => (using m3objfile) o
 *)
     u.link_info := NIL;
     ResetExports (s, u);
@@ -1404,10 +1403,9 @@ PROCEDURE PushOneM3 (s: State;  u: M3Unit.T): BOOLEAN =
         DoRunM3llwasm := TRUE; 
         codeGenOutName := u.object; 
         DoRunLlc := NOT boot; 
-     | Mode_t.Binaryen => 
-        wasmName := WasmNameForUnit (u);  
-        DoRunM3wasm := TRUE; 
-        codeGenOutName := wasmName;
+    | Mode_t.X86 => 
+        (* Integrated with front end *)
+        cm3OutName := u.object; 
     | Mode_t.C =>
         CCodeName := M3Unit.FileName (u) & ".cpp";
         cm3OutName := CCodeName; 
@@ -1450,9 +1448,6 @@ PROCEDURE PushOneM3 (s: State;  u: M3Unit.T): BOOLEAN =
         s.machine.record(TRUE);
       END;
       TRY
-        IF ok AND DoRunM3wasm THEN
-          ok := RunM3Wasm (s, cm3IRName, wasmName, u.debug, u.optimize, DoWriteAsm);
-        END;
         IF ok AND DoRunM3llhost THEN
           ok := RunM3LlvmHost (s, cm3IRName, llvmIRName, u.debug, u.optimize);
         END; 
@@ -2193,28 +2188,6 @@ PROCEDURE RunCC (s: State;  source, object: TEXT;  debug, optimize: BOOLEAN;
     RETURN NOT failed;
   END RunCC;
 
-PROCEDURE RunM3Wasm (s: State;  source, object: TEXT;
-                     debug, optimize, genwat: BOOLEAN): BOOLEAN (* Success. *) =
-  VAR failed: BOOLEAN;
-  BEGIN
-    ETimer.Push (M3Timers.m3wasm);
-    s.machine.timer := M3Timers.m3wasm;
-    StartCall (s, s.m3wasm);
-    PushText (s, source);
-    PushText (s, object);
-    PushBool (s, optimize);
-    PushBool (s, debug);
-    PushBool (s, genwat);
-    failed := CallProc (s, s.m3wasm);
-    IF failed THEN
-      s.compile_failed := TRUE;
-      Msg.Error (NIL, "m3wasm failed compiling: ", source);
-      IF NOT s.keep_files THEN Utils.Remove (object); END;
-    END;
-    ETimer.Pop ();
-    RETURN NOT failed;
-  END RunM3Wasm;
-
 PROCEDURE RunM3LlvmHost (s: State;  source, object: TEXT;
                      debug, optimize: BOOLEAN): BOOLEAN (* Success. *) =
   VAR failed: BOOLEAN;
@@ -2396,7 +2369,7 @@ PROCEDURE GenerateCGMain (s: State;  <*UNUSED*>Main_O: TEXT) =
     <* ASSERT NOT s.bootstrap_mode *>             (* BuildPgm => BuildBootProgram => never here *)
 
     CASE mode OF
-    | Mode_t.Binaryen,
+    | Mode_t.X86,
       Mode_t.Wasm,
       Mode_t.Llvm,
       Mode_t.C
@@ -3212,22 +3185,11 @@ PROCEDURE LlvmIRNameForUnit (u: M3Unit.T): TEXT =
     RETURN M3Path.Join (NIL, M3ID.ToText (u.name) & "_opt", ext);
   END LlvmIROptNameForUnit;
 
-PROCEDURE WasmNameForUnit (u: M3Unit.T): TEXT =
-  VAR ext := u.kind;
-  BEGIN
-    CASE ext OF
-    | UK.I3, UK.IC => ext := UK.IW;
-    | UK.M3, UK.MC => ext := UK.MW;
-    ELSE <* ASSERT FALSE *>
-    END;
-    RETURN M3Path.Join (NIL, M3ID.ToText (u.name), ext);
-  END WasmNameForUnit;
-
 PROCEDURE FinalNameForUnitInternal (s: State; u: M3Unit.T; boot: BOOLEAN): TEXT =
 (* Name of final file to be produced. *) 
   VAR ext := u.kind;
       mode := s.m3backend_mode;
-      wasm := mode IN Target.BackendBinaryenSet;
+      x86  := mode IN Target.BackendX86Set;
       llvm := mode IN Target.BackendLlvmSet; 
       C := mode IN Target.BackendCSet;
   BEGIN
@@ -3259,14 +3221,13 @@ PROCEDURE FinalNameForUnitInternal (s: State; u: M3Unit.T; boot: BOOLEAN): TEXT 
         UK.C, UK.CPP, UK.H, UK.S, UK.O => RETURN M3Unit.FileName (u);
       ELSE RETURN NIL;
       END;
-    ELSIF wasm THEN
-      (* WASM objects *)
+    ELSIF x86 THEN
+      (* x86 objects *)
       CASE ext OF
-      | UK.I3, UK.IC =>  ext :=  UK.IW;
-      | UK.M3, UK.MC =>  ext :=  UK.MW;
-      | UK.IO, UK.IW, 
-        UK.MO, UK.MW,
-        UK.H, UK.S, UK.O, UK.C, UK.CPP => RETURN M3Unit.FileName (u);
+      | UK.I3, UK.IC, UK.IB => ext :=  UK.IO;
+      | UK.M3, UK.MC, UK.MB => ext :=  UK.MO;
+      | UK.C, UK.CPP, UK.S  => ext :=  UK.O;
+      | UK.IO, UK.MO, UK.O  => RETURN M3Unit.FileName (u);
       ELSE RETURN NIL;
       END;
     ELSE

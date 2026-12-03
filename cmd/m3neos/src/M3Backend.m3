@@ -9,6 +9,7 @@ MODULE M3Backend;
 IMPORT M3C;
 IMPORT Msg, Utils;
 IMPORT M3IR, M3IR_Ops, IRIO_BinWr, IRIO_Tee, M3ID, Target;
+IMPORT M3x86, ElfObjFile;
 IMPORT Text, Thread, Wr;
 
 VAR
@@ -17,6 +18,10 @@ VAR
 VAR
   ir_wr    : Wr.T        := NIL;
   ir_name  : TEXT        := NIL;
+VAR
+  elf_wr   : Wr.T         := NIL;
+  elf_name : TEXT         := NIL;
+  elf_obj  : ElfObjFile.T := NIL;
 
 PROCEDURE TeeBinWr (cg: M3IR_Ops.Public; f_ir_name: TEXT): M3IR_Ops.Public =
   VAR result: M3IR_Ops.Public;
@@ -76,13 +81,17 @@ PROCEDURE Open (library (* or program *): TEXT;
       END;
     END;
 
-    (* Binaryen backend *)
-    IF backend_mode IN Target.BackendBinaryenSet THEN
+    (* X86 backend *)
+    IF backend_mode IN Target.BackendX86Set THEN
       IF (Msg.level >= Msg.Level.Verbose) THEN
         log_name := target_name & "log";
         log_wr := Utils.OpenWriter (log_name, fatal := TRUE);
       END;
-      RETURN BinWr (target_name);
+      elf_wr   := target_wr;
+      elf_name := target_name;
+      elf_obj  := ElfObjFile.New();
+      cgen := M3x86.New (log_wr, elf_obj);
+      RETURN TeeBinWr (cgen, f_ir_name);
     END;
 
     (* Llvm backend *)
@@ -107,6 +116,16 @@ PROCEDURE Close (<*UNUSED*> cg: M3IR.T) =
     Utils.CloseWriter (ir_wr, ir_name);
     ir_wr := NIL;
     ir_name := NIL;
+    IF elf_obj # NIL AND elf_wr # NIL THEN
+      TRY
+        ElfObjFile.Dump(elf_obj, elf_wr);
+      EXCEPT
+      | Wr.Failure (args) =>
+          Msg.FatalError (args, "unable to write ELF file: ", elf_name);
+      | Thread.Alerted =>
+          Msg.FatalError (NIL, "unable to write ELF file: ", elf_name);
+      END;
+    END;
   END Close;
 
 BEGIN

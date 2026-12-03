@@ -68,7 +68,9 @@ REVEAL
     file     : TEXT := NIL;
   OVERRIDES
     cursor              := Cursor;
+    backup              := Backup;
     append              := Append;
+    appendBytes         := AppendBytes;
     patch               := Patch;
     relocate            := Relocate;
     import_symbol       := ImportSymbol;
@@ -126,6 +128,12 @@ PROCEDURE Cursor (t: T;  s: Seg): INTEGER =
     RETURN t.size [s];
   END Cursor;
 
+PROCEDURE Backup (t: T;  s: Seg;  length: CARDINAL) =
+  BEGIN
+    <*ASSERT length <= t.size [s] *>
+    DEC (t.size [s], length);
+  END Backup;
+
 PROCEDURE Append (t: T;  s: Seg;  value, length: INTEGER) =
   VAR
     offs := t.size [s];
@@ -139,6 +147,17 @@ PROCEDURE Append (t: T;  s: Seg;  value, length: INTEGER) =
     END;
     t.size[s] := offs;
   END Append;
+
+PROCEDURE AppendBytes (t: T;  s: Seg;  READONLY bytes: ARRAY OF M3ObjFile.UINT8) =
+  VAR
+    offs := t.size [s];
+    seg  := EnsureLength (t.bytes[s], offs + NUMBER (bytes));
+  BEGIN
+    FOR i := 0 TO LAST (bytes) DO
+      seg[offs + i] := bytes[i];
+    END;
+    t.size[s] := offs + NUMBER (bytes);
+  END AppendBytes;
 
 PROCEDURE EnsureLength (VAR b: Bytes;  length: INTEGER): Bytes =
   VAR n, m: INTEGER;

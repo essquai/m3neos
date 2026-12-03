@@ -8,6 +8,7 @@ import ("m3ir")
 
 Module ("M3ObjFile")
 Module ("AsmObjFile")
+Module ("ElfObjFile")
 
 build_standalone ()
 Library ("m3objfile")
