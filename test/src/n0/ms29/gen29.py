@@ -108,7 +108,7 @@ def cmp_procs(T):
     pair("P" + T, "a, b: %s" % ty, lambda k: sexp("a", "b", k))
     pair("G" + T, "", lambda k: sexp("g%s1" % T, "g%s2" % T, k))
     pair("R" + T, "p: PR%s" % T, lambda k: sexp("p.x", "p.y", k))
-    pair("A" + T, "i, j: INTEGER", lambda k: sexp("%s[i]" % tb, "%s[j]" % tb, k))
+    pair("Ix" + T, "i, j: INTEGER", lambda k: sexp("%s[i]" % tb, "%s[j]" % tb, k))
     pair("PA" + T, "a: %s; j: INTEGER" % ty, lambda k: sexp("a", "%s[j]" % tb, k))
     pair("AP" + T, "i: INTEGER; b: %s" % ty, lambda k: sexp("%s[i]" % tb, "b", k))
     for c in CONSTS[T]:
@@ -232,10 +232,11 @@ PROCEDURE RoundR (x: REAL): INTEGER = BEGIN RETURN ROUND (x) END RoundR;
 
 PROCEDURE RoundChk (): INTEGER =
   (* 0 if the FPU is still in round-to-nearest, extended precision *)
-  VAR a := 1.0D0;  b := 3.0D0;  t: LONGREAL;  s := 1.0;  u := 3.0;  q: REAL;
+  VAR a := 1.0D0;  b := 3.0D0;  t, p: LONGREAL;  s := 1.0;  u := 3.0;  q: REAL;
   BEGIN
     t := a / b;
-    IF t * b # 1.0D0 THEN RETURN 1 END;
+    p := t * b;   (* stored: rounds the 64-bit-mantissa product to 53 bits *)
+    IF p # 1.0D0 THEN RETURN 1 END;
     q := s / u;
     IF q # 0.33333334 THEN RETURN 2 END;
     RETURN 0;
@@ -347,7 +348,7 @@ PROCEDURE NegZero (): INTEGER =
   END NegZero;
 
 PROCEDURE ExtT (): INTEGER =
-  VAR a := 1.5X0;  b := 2.25X0;  c: EXTENDED;  r := 0;
+  VAR a := 1.5X0;  b := 2.25X0;  c: EXTENDED;  r := 0;  big: LONGINT;
   BEGIN
     c := a * b;
     IF c # 3.375X0 THEN r := r + 1 END;
@@ -359,6 +360,10 @@ PROCEDURE ExtT (): INTEGER =
     IF FLOAT (a, LONGREAL) # 1.5D0 THEN r := r + 32 END;
     IF FLOAT (1.25D0, EXTENDED) # 1.25X0 THEN r := r + 64 END;
     IF FLOAT (4294967296L, EXTENDED) # 4294967296.0X0 THEN r := r + 128 END;
+    big := 4294967296L;
+    IF FLOAT (big, EXTENDED) # 4294967296.0X0 THEN r := r + 1024 END;
+    IF FLOAT (4294967297L, LONGREAL) # 4294967297.0D0 THEN r := r + 2048 END;
+    IF FLOAT (-4294967297L, EXTENDED) # -4294967297.0X0 THEN r := r + 4096 END;
     IF MAX (a, b) # b THEN r := r + 256 END;
     IF ABS (-a) # a THEN r := r + 512 END;
     RETURN r;
@@ -382,7 +387,7 @@ def cmp_group_vars(T):
     for fam, args, setup in (("P", "%s[i], %s[j]" % (tb, tb), ""),
                              ("G", "", "%s := %s[i]; %s := %s[j];" % (g1, tb, g2, tb)),
                              ("R", "pr%s" % T, "rec%s.x := %s[i]; rec%s.y := %s[j];" % (T, tb, T, tb)),
-                             ("A", "i, j", ""),
+                             ("Ix", "i, j", ""),
                              ("PA", "%s[i], j" % tb, ""),
                              ("AP", "i, %s[j]" % tb, "")):
         for kind in ("V", "B"):
@@ -414,7 +419,9 @@ def conv_group():
     body = []
     def chk(name, call, val, T):
         fid = form(name)
-        body.append("    IF %s # %s THEN Bad (%d, %d, 0, 0) END;" % (call, val, fid, len(body)))
+        # The call result is stored first, so it is rounded to its declared
+        # width: a function returning in ST(0) may hand back an extended value.
+        body.append("    s%s := %s;  IF s%s # %s THEN Bad (%d, %d, 0, 0) END;" % (T, call, T, val, fid, len(body)))
     ints = [("FIRST (INTEGER)", -2147483648), ("LAST (INTEGER)", 2147483647), ("0", 0),
             ("-1", -1), ("123456789", 123456789), ("16777217", 16777217), ("16777219", 16777219),
             ("-16777217", -16777217)]
@@ -474,13 +481,13 @@ def trunc_group():
             fid = form("%s%s" % (fn, T))
             for i, v in enumerate(vs):
                 body.append("    IF %s%s (%s) # %d THEN Bad (%d, %d, 0, 0) END;" % (fn, T, lit(v, T), py(v), fid, i))
-            body.append("    IF RoundChk () # 0 THEN Bad (%d, 99, 0, 0) END;" % fid)
+            body.append("    IF RoundChk () # 0 THEN Bad (%d, 99, RoundChk (), 0) END;" % fid)
         fid = form("Round%s" % T)
         for i, v in enumerate(vs):
             if rnd_nonTie(v):
                 r = int(math.floor(v + 0.5))
                 body.append("    IF Round%s (%s) # %d THEN Bad (%d, %d, 0, 0) END;" % (T, lit(v, T), r, fid, i))
-        body.append("    IF RoundChk () # 0 THEN Bad (%d, 99, 0, 0) END;" % fid)
+        body.append("    IF RoundChk () # 0 THEN Bad (%d, 99, RoundChk (), 0) END;" % fid)
     return body
 
 def calls_group():
@@ -607,7 +614,7 @@ TYPE
 VAR
   dv, adv, ndv: ARRAY [0 .. ND - 1] OF LONGREAL;
   rv, arv, nrv: ARRAY [0 .. NR - 1] OF REAL;
-  gD1, gD2: LONGREAL;
+  gD1, gD2: LONGREAL;  sD: LONGREAL;  sR: REAL;
   gR1, gR2: REAL;
   recD: RecD;  recR: RecR;
   prD: PRD;  prR: PRR;

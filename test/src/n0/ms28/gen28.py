@@ -150,19 +150,23 @@ def loops(form_id, call, setup="", ti="sv", tj="sv", exp="Exp (i, j, op)"):
 def group(title, items):
     # items: list of (name, call, setup, table)
     body = []
-    for (name, call, setup, tbl) in items:
+    for item in items:
+        name, call, setup, tbl = item[:4]
         fid = form(name)
-        body += [l for l in loops(fid, call, setup, tbl, tbl) if l]
+        if len(item) > 4:
+            body += [l for l in loops(fid, call, setup, tbl, tbl, item[4]) if l]
+        else:
+            body += [l for l in loops(fid, call, setup, tbl, tbl) if l]
     addg(title, body)
 
 def sp(name, params_fn, setup="", tbl="sv"):
     return [("V" + name, "V%s (%s, op)" % (name, params_fn), setup, tbl),
             ("B" + name, "B%s (%s, op)" % (name, params_fn), setup, tbl)]
 
-def items_pair(name, args, setup="", tbl="sv"):
+def items_pair(name, args, setup="", tbl="sv", exp="Exp (i, j, op)"):
     a = (args + ", ") if args else ""
-    return [("V" + name, "V%s (%sop)" % (name, a), setup, tbl),
-            ("B" + name, "B%s (%sop)" % (name, a), setup, tbl)]
+    return [("V" + name, "V%s (%sop)" % (name, a), setup, tbl, exp),
+            ("B" + name, "B%s (%sop)" % (name, a), setup, tbl, exp)]
 
 S = "sv[i], sv[j]"
 U = "uv[i], uv[j]"
@@ -185,7 +189,7 @@ group("signed, WHILE and compound AND/OR/NOT forms",
       [("WhileP", "WhileP (sv[i], sv[j], op)", "", "sv")] +
       items_pair("CP", S))
 group("signed, register against memory and memory against register",
-      items_pair("RM", "sv[i]", mrS) + items_pair("MR", "sv[i]", mrS))
+      items_pair("RM", "sv[i]", mrS) + items_pair("MR", "sv[i]", mrS, "sv", "Exp (j, i, op)"))
 # immediates, signed
 def imm_group(title, prefix, tbl, left):
     body = []
@@ -209,7 +213,7 @@ group("unsigned, pointer fields, array elements, WHILE and compound",
       items_pair("UR", "pr", rsetU, "uv") + items_pair("UA", "i, j", "", "uv") +
       [("WhileU", "WhileU (uv[i], uv[j], op)", "", "uv")] + items_pair("UCP", U, "", "uv"))
 group("unsigned, register against memory and memory against register",
-      items_pair("URM", "uv[i]", mrU, "uv") + items_pair("UMR", "uv[i]", mrU, "uv"))
+      items_pair("URM", "uv[i]", mrU, "uv") + items_pair("UMR", "uv[i]", mrU, "uv", "Exp (j, i, op)"))
 imm_group("unsigned, immediate on the right, operand in memory", "UI", "uv", False)
 imm_group("unsigned, immediate on the left, operand in memory", "UL", "uv", True)
 imm_group("unsigned, immediate on the right, operand in a register", "UX", "uv", False)

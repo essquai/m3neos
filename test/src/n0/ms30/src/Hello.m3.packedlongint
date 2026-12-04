@@ -1,0 +1,98 @@
+(* Hello.m3 -- ms30c: COMPILE-ONLY test.  Not meant to run.  (A packed array of
+   12-bit elements may hold only 2: element 2 would cross a 32-bit word.)
+
+   Packed LONGINT components are not supported by the code generators: a
+   component narrower than 64 bits of a LONGINT-based type is loaded into, or
+   stored from, a 32-bit stack item that the front end then treats as 64 bits
+   (no widening exists).  The front end (IR.m3, NeedsWidening) must report
+        unsupported: <load|store|load_indirect|store_indirect> of a LONGINT
+        or LONGCARD component narrower than 64 bits (packed field or small
+        subrange)
+   as an ordinary compile error, and must NOT assert or dump core.
+
+   Each procedure below holds one access, so each should give one message.
+   EXPECTED.txt lists the procedures and the message each should produce.
+   If this file compiles with no error, the diagnostic has been lost and the
+   image would run and print UNEXPECTED. *)
+
+UNSAFE MODULE Hello EXPORTS Main;
+
+IMPORT Boot, RT0, RTException;
+
+TYPE
+  RecL = RECORD
+    a: BITS 20 FOR [0L .. 1048575L];
+    b: BITS 12 FOR [0L .. 4095L];
+  END;
+  PRecL = UNTRACED REF RecL;
+  ArrL = ARRAY [0 .. 1] OF BITS 12 FOR [0L .. 4095L];
+  PArrL = UNTRACED REF ArrL;
+
+VAR
+  gr: RecL;
+  gp: PRecL;
+  ga: ArrL;
+  gpa: PArrL;
+  gi: INTEGER;
+  gl: LONGINT;
+
+PROCEDURE Ch (c: CHAR) =
+  BEGIN
+    Boot.Putc (ORD (c));
+  END Ch;
+
+(* 1. direct load of a packed LONGINT field *)
+PROCEDURE LoadField (): LONGINT =
+  BEGIN
+    RETURN gr.a;
+  END LoadField;
+
+(* 2. direct store *)
+PROCEDURE StoreField (v: LONGINT) =
+  BEGIN
+    gr.b := v;
+  END StoreField;
+
+(* 3. load through a pointer *)
+PROCEDURE LoadViaPointer (): LONGINT =
+  BEGIN
+    RETURN gp^.a;
+  END LoadViaPointer;
+
+(* 4. store through a pointer *)
+PROCEDURE StoreViaPointer (v: LONGINT) =
+  BEGIN
+    gp^.b := v;
+  END StoreViaPointer;
+
+(* 5. packed array element, constant index *)
+PROCEDURE LoadElementConst (): LONGINT =
+  BEGIN
+    RETURN ga[1];
+  END LoadElementConst;
+
+(* 6. packed array element, variable index, read *)
+PROCEDURE LoadElementVar (i: INTEGER): LONGINT =
+  BEGIN
+    RETURN gpa^[i];
+  END LoadElementVar;
+
+(* 7. packed array element, variable index, write *)
+PROCEDURE StoreElementVar (i: INTEGER;  v: LONGINT) =
+  BEGIN
+    gpa^[i] := v;
+  END StoreElementVar;
+
+(* 8. VAR parameter: field through a reference parameter *)
+PROCEDURE LoadViaVar (VAR r: RecL): LONGINT =
+  BEGIN
+    RETURN r.b;
+  END LoadViaVar;
+
+BEGIN
+  Ch ('U');  Ch ('N');  Ch ('E');  Ch ('X');  Ch ('P');  Ch ('E');
+  Ch ('C');  Ch ('T');  Ch ('E');  Ch ('D');  Ch ('\n');
+  gl := LoadField () + LoadViaPointer () + LoadElementConst ()
+        + LoadElementVar (gi) + LoadViaVar (gr);
+  StoreField (gl);  StoreViaPointer (gl);  StoreElementVar (gi, gl);
+END Hello.

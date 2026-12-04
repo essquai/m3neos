@@ -66,3 +66,8 @@ builtin.s, RTLinker and the module-body units Order/InitA/InitB.
                  expected.txt and forms.txt.  The oracle is the index of a
                  value in a table the host sorted (signed and unsigned order).
   forms.txt      form number -> procedure name, for reading "Tn:N f<form>".
+
+ms28b: ms28 with a corrected test.  VMR/BMR/VUMR/BUMR compute "gB OP a + gZ",
+that is sv[j] OP sv[i], but the generator expected Exp (i, j, op).  Four lines
+of src/Hello.m3 change (the expectation is now Exp (j, i, op)); expected.txt,
+forms.txt and every other file are as in ms28.  gen28.py is updated.
