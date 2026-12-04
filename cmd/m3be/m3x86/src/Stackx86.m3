@@ -682,7 +682,9 @@ PROCEDURE get_temp (t: T; stackp: CARDINAL) =
     t.vstack[stackp].mvar.var.stack_temp := TRUE;
     CASE op.loc OF
       | OLoc.imm =>
-        t.cg.movImmT(t.vstack[stackp], op.imm);
+        (* movOp, not movImmT: a 64-bit immediate must be split into two
+           32-bit stores; x86 has no MOV m64, imm64. *)
+        t.cg.movOp(t.vstack[stackp], op);
       | OLoc.register =>
         mvar := t.vstack[stackp].mvar;                  (* temporarily save away *)
         t.vstack[stackp].mvar.mvar_type := Type.Word32; (* temporarily make it register sized *)
@@ -1976,10 +1978,6 @@ PROCEDURE doextract_n (t: T; type: IType; sign_extend: BOOLEAN; count: CARDINAL)
          op_offset = t.vstack[stack_offset],
          op_value = t.vstack[stack_value] DO
 
-      IF sign_extend AND op_offset.loc # OLoc.imm THEN
-        Err(t, "doextract: sign_extend requires constant offset/count");
-      END;
-
       IF op_offset.loc = OLoc.imm THEN
         IF NOT TIntN.ToHostInteger(op_offset.imm, offset) THEN
           Err(t, "doextract_n: failed to convert to host integer");
@@ -1992,11 +1990,28 @@ PROCEDURE doextract_n (t: T; type: IType; sign_extend: BOOLEAN; count: CARDINAL)
       find(t, stack_offset, Force.regset, RegSet { ECX });
       find(t, stack_value, Force.anyreg);
 
-      t.cg.unOp(Op.oSHR, op_value); (* shift by ECX *)
+      IF sign_extend THEN
+        (* run-time offset, constant count: shift the field up to the top
+           of the value, by typeBitSize - count - offset (0 .. typeBitSize-1
+           because offset + count <= typeBitSize), then shift arithmetically
+           down by typeBitSize - count. *)
+        IF NOT TIntN.FromHostInteger(typeBitSize - count, Target.Integer.bytes, andval) THEN
+          Err(t, "doextract_n: failed to convert " & Fmt.Int(typeBitSize) & " - count to target integer");
+        END;
+        t.cg.unOp(Op.oNEG, op_offset);                (* ECX := -offset *)
+        t.cg.immOp(Op.oADD, op_offset, andval);       (* ECX := typeBitSize - count - offset *)
+        newdest(t, op_offset);                        (* ECX no longer holds the offset *)
+        t.cg.unOp(Op.oSHL, op_value);                 (* shift by ECX *)
+        IF count < typeBitSize THEN
+          t.cg.immOp(Op.oSAR, op_value, andval);
+        END;
+      ELSE
+        t.cg.unOp(Op.oSHR, op_value); (* shift by ECX *)
 
-      IF count < typeBitSize THEN
-        TWordN.Shift(max, count - typeBitSize, andval);
-        t.cg.immOp(Op.oAND, op_value, andval);
+        IF count < typeBitSize THEN
+          TWordN.Shift(max, count - typeBitSize, andval);
+          t.cg.immOp(Op.oAND, op_value, andval);
+        END;
       END;
 
       newdest(t, op_value);
@@ -2737,7 +2752,13 @@ PROCEDURE inttoflt (t: T) =
         find(t, stack0, Force.mem);
       END;
 
-      t.cg.memFOp(FOp.fILD, stop0.mvar);
+      (* FILD m32int (DB /0) loads only 4 bytes; a 64-bit integer needs
+         FILD m64int (DF /5). *)
+      IF CG_Bytes[stop0.mvar.mvar_type] = 8 THEN
+        t.cg.memFOp(FOp.fILDQ, stop0.mvar);
+      ELSE
+        t.cg.memFOp(FOp.fILD, stop0.mvar);
+      END;
       IF stop0.mvar.var.stack_temp THEN
         t.parent.free_temp(stop0.mvar.var);
       END;

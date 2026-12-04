@@ -668,7 +668,11 @@ PROCEDURE binOp1 (t: T; op: Op; READONLY dest, src: Operand) =
       build_modrm(t, src, dest, ins);
       ins.opcode := opcode[op].rrm + 1;
     ELSE
-      <* ASSERT src.loc = OLoc.register AND CG_Bytes[src.mvar.mvar_type] = 4 *>
+      (* A register operand has no size of its own: its mvar is whatever the
+         stack slot held before (for a half of a 64-bit register pair, the
+         8-byte type it was loaded from), so the width is not asserted here.
+         dest, which is in memory, is asserted to be 4 bytes above. *)
+      <* ASSERT src.loc = OLoc.register *>
       build_modrm(t, dest, src, ins);
       ins.opcode := opcode[op].rmr + 1;
     END;

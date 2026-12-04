@@ -1496,6 +1496,19 @@ PROCEDURE Exit_proc (t: Type) =
 
 (*------------------------------------------------------------ load/store ---*)
 
+PROCEDURE NeedsWidening (t, best_type: Type;  what: TEXT): BOOLEAN =
+  (* A component narrower than 64 bits of a LONGINT-based type (a packed
+     field, or a subrange of LONGINT that is not 64 bits wide) would be loaded
+     into, or stored from, a 32-bit stack item that the caller then treats as
+     64 bits.  No code generator widens it yet.  Report that, instead of
+     letting a later pass assert.  Returns TRUE after reporting. *)
+  BEGIN
+    IF StackType [t] = StackType [best_type] THEN RETURN FALSE END;
+    Err ("unsupported: " & what & " of a LONGINT or LONGCARD component "
+         & "narrower than 64 bits (packed field or small subrange)");
+    RETURN TRUE;
+  END NeedsWidening;
+
 PROCEDURE Load
   (v: Var; o: Offset; s: Size;
    base_align (*of ADR(v)*), addr_align (*of Value(v)*): Alignment; t: Type) =
@@ -1521,7 +1534,11 @@ PROCEDURE Load
     ELSIF (t = Target.Word.cg_type) OR (t = Target.Integer.cg_type)
      OR   (t = Target.Long.cg_type) OR (t = Target.Longint.cg_type) THEN
       best_type := MayFindIntType (t, s, o, base_align);
-      IF best_type # Type.Void THEN 
+      IF best_type # Type.Void AND NeedsWidening (t, best_type, "load") THEN
+        (* error recovery: keep the stack consistent *)
+        SimpleLoad (v, o, t, NO_UID, base_align, addr_align);
+        ForceStacked ();
+      ELSIF best_type # Type.Void THEN 
         best_size  := TargetMap.CG_Size [best_type];
         best_align := TargetMap.CG_Align [best_type];
         talign := (base_align+o) MOD best_align;
@@ -1958,7 +1975,10 @@ x3 := stack[SCheck(1,"Load_indirect-x3")];
             OR (t = Target.Long.cg_type) OR (t = Target.Longint.cg_type)
       THEN
         best_type := MayFindIntType (t, s, x.offset, x.base_value_align);
-        IF best_type # Type.Void THEN
+        IF best_type # Type.Void AND NeedsWidening (t, best_type, "load_indirect") THEN
+          (* error recovery: keep the stack consistent *)
+          SimpleIndirectLoad (x, t, m3t, addr_align);
+        ELSIF best_type # Type.Void THEN
  best_type1 := best_type;
           best_size := TargetMap.CG_Size [best_type];
           best_align := TargetMap.CG_Align [best_type];
@@ -1996,7 +2016,15 @@ x7 := stack[SCheck(1,"Load_indirect-x7")];
             FinishLoadIndirect (x, t, addr_align);
           ELSE (* bits # NIL *)
             (* Unaligned, partial-word load with RT variable offset. *)
-            fetch_align := MIN (x.addr_align, t_size);
+            (* Index_bits leaves x.addr_align at 1 (the run-time bit offset
+               is arbitrary), so it says nothing about how wide a unit may be
+               fetched.  The unit holding the element is bounded by the
+               alignment of the base value (the array): ArrayType chose that
+               alignment so that no element straddles a word boundary.  Using
+               the 1 would pick the narrowest type that holds s bits (a byte
+               for BITS 3), which cuts off an element that crosses a byte
+               boundary, e.g. a[2] of BITS 3 FOR [0..7]. *)
+            fetch_align := MIN (x.base_value_align, t_size);
             IF (best_size < fetch_align) THEN
               (* make sure we load the largest possible aligned value,
                  because we can't tell how far the variable bit-offset
@@ -2131,7 +2159,10 @@ PROCEDURE Store
     ELSIF (t = Target.Word.cg_type) OR (t = Target.Integer.cg_type)
       OR  (t = Target.Long.cg_type) OR (t = Target.Longint.cg_type) THEN
       best_type  := MayFindIntType (t, s, o, base_align);
-      IF best_type # Type.Void THEN 
+      IF best_type # Type.Void AND NeedsWidening (t, best_type, "store") THEN
+        (* error recovery: keep the stack consistent *)
+        cg.store (v, AsBytes (o), StackType[t], t);
+      ELSIF best_type # Type.Void THEN 
         best_size  := TargetMap.CG_Size [best_type];
         best_align := TargetMap.CG_Align [best_type];
         t_align := (base_align+o) MOD best_align;
@@ -2197,8 +2228,12 @@ PROCEDURE ForceAddr2SAP (addedOffset: Offset) =
         x.addr_align := GCD (x.addr_align, addedOffset);
 
       | VKind.Direct => 
-        <*ASSERT x.bits = NIL *>
-        IF addedOffset = 0 THEN
+        (* x.bits # NIL happens for a variable-index element of a packed
+           array reached through a pointer or a VAR/READONLY parameter.  The
+           run-time bit offset belongs to the element, not to the variable
+           that holds the pointer, so it is kept; use kind Pointer, as
+           Index_bits does, rather than Stacked. *)
+        IF addedOffset = 0 AND x.bits = NIL THEN
           cg.load (x.base, AsBytes (x.offset), Type.Addr, Type.Addr);
           x.kind := VKind.Stacked;
           x.base_align := Target.Address.align;
@@ -2265,7 +2300,10 @@ PROCEDURE Store_indirect (t: Type; addedOffset: Offset;  s: Size) =
       ELSIF (t = Target.Word.cg_type) OR (t = Target.Integer.cg_type)
         OR  (t = Target.Long.cg_type) OR (t = Target.Longint.cg_type) THEN
         best_type := MayFindIntType (t, s, x.offset, x.base_value_align);
-        IF best_type # Type.Void THEN 
+        IF best_type # Type.Void AND NeedsWidening (t, best_type, "store_indirect") THEN
+          (* error recovery: keep the stack consistent *)
+          SimpleIndirectStore (x, t);
+        ELSIF best_type # Type.Void THEN 
           best_size := TargetMap.CG_Size [best_type];
           best_align := TargetMap.CG_Align [best_type];
           oddStaticBitCt := x.offset MOD best_align;
@@ -2323,7 +2361,9 @@ PROCEDURE Store_indirect (t: Type; addedOffset: Offset;  s: Size) =
             Free (tmp);
           ELSE (* bits # NIL *)
             (* Unaligned, partial best_size'd store with RT variable offset. *)
-            addr_align := MIN (x.addr_align, t_size);
+            (* See Load_indirect: x.addr_align is 1 here, so use the alignment
+               of the base value to choose the width of the unit. *)
+            addr_align := MIN (x.base_value_align, t_size);
             IF (best_size < addr_align) THEN
               (* make sure we load and store the largest possible aligned value,
                  because we can't tell how far the variable bit-offset

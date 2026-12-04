@@ -165,7 +165,7 @@ TYPE
 
 TYPE FOp = { fCOM, fCOMP, fCOMPP, fDECSTP, fINCSTP, fFREE,
              fNCLEX, fABS,
-             fCHS, fNSTSWAX, fILD, fISTP, fLDCW, fSTCW,
+             fCHS, fNSTSWAX, fILD, fILDQ, fISTP, fLDCW, fSTCW,
              fLD, fSTP, fADDP, fSUBP, fSUBPR, fMUL, fDIV,
              fNOP };
 
@@ -181,6 +181,7 @@ CONST fopcode = ARRAY FOp OF FOpCode
     FOpCode { "FCHS",    -1,    -1,    0, 16_D9, 16_E0, 0,  0,  1, 0, FALSE },
     FOpCode { "FNSTSWAX",-1,    -1,    0, 16_DF, 16_E0, 0,  0,  0, 0, FALSE },
     FOpCode { "FILD",    16_DB, -1,    0, -1,    -1,    1,  1,  0, 0, FALSE },
+    FOpCode { "FILDQ",   16_DF, -1,    5, -1,    -1,    1,  1,  0, 0, FALSE },
     FOpCode { "FIST",    16_DB, -1,    3, -1,    -1,    -1, -1, 1, 1, FALSE },
     FOpCode { "FLDCW",   16_D9, -1,    5, -1,    -1,    0,  0,  0, 0, FALSE },
     FOpCode { "FSTCW",   16_D9, -1,    7, -1,    -1,    0,  0,  0, 0, FALSE },

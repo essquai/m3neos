@@ -1,0 +1,8 @@
+T1:Y
+T2:Y
+T3:Y
+T4:Y
+T5:Y
+T6:Y
+T7:Y
+DONE
