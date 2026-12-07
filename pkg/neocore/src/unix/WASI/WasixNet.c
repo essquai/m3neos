@@ -32,10 +32,11 @@
       never return under Wasmer 7.0.1 (poll with data ready and 0 ms is fine).
       m3_wasix_poll turns 0 into 1 ms.  Runtime code must do the same for timed waits.
 
-   4. SO_LINGER cannot be set (Wasmer returns an error), SO_ERROR cannot be read
-      (neither libc getsockopt nor the WASIX LAST_ERROR option works).  setsockopt
-      SO_LINGER is therefore an honest no-op that reports success.  Callers must
-      not rely on SO_ERROR; connect failure is reported through connect (2 above).
+   4. SO_LINGER cannot be set (Wasmer returns an error), so setsockopt SO_LINGER is an
+      honest no-op that reports success.  SO_ERROR could not be read on Wasmer 7.0.1; on
+      7.5.0 the WASIX LAST_ERROR option (read with sock_get_opt_size) holds the reason of
+      a failed connect, and reading it clears it, exactly like SO_ERROR.  getsockopt
+      below answers SO_ERROR that way (register 89), measured in test/src/n0/ms31.
 
    5. Blocking.  A blocking call blocks only the calling thread, and the other
       threads and memory.grow keep working (wx4).  But a stop-the-world collection
@@ -48,8 +49,8 @@
       m3_wasix_poll does not bracket: the reactor calls it from a thread that is
       deferred for life, and its probe calls wait at most a millisecond.
 
-   Not here: name resolution (gethostbyname, getaddrinfo, getnameinfo, gethostname),
-   IPv6, getsockopt, ioctl, SO_ERROR.  Socket file descriptors are ordinary WASI fds,
+   Names are resolved by the WASIX "resolve" import (register 88), see the end of the file.
+   Not here: IPv6, ioctl, gethostname.  Socket file descriptors are ordinary WASI fds,
    so read, write, close, shutdown, send, recv, fcntl and poll are wasi-libc's own.
 */
 
@@ -58,6 +59,8 @@
 #endif
 
 #include <stdint.h>
+#include <stdatomic.h>
+#include <stdio.h>
 #include <poll.h>
 
 #ifdef __cplusplus
@@ -79,6 +82,8 @@ int32_t m3wx_sock_send_to(int32_t fd, const void* iov, int32_t n, int32_t si,
                           const void* addr, int32_t* nsent)                                WX("sock_send_to");
 int32_t m3wx_sock_get_opt_size(int32_t fd, int32_t opt, uint64_t* val)                      WX("sock_get_opt_size");
 int32_t m3wx_sock_set_opt_flag(int32_t fd, int32_t opt, int32_t val)                       WX("sock_set_opt_flag");
+int32_t m3wx_sock_get_opt_flag(int32_t fd, int32_t opt, uint8_t* val)                      WX("sock_get_opt_flag");
+int32_t m3wx_resolve(const char* host, uint32_t hlen, uint32_t port, void* addrs, uint32_t n, uint32_t* got) WX("resolve");
 
 enum { WX_AF_INET4 = 1, WX_STREAM = 1, WX_DGRAM = 2, WX_TCP = 6, WX_UDP = 17 };
 enum { WX_OPT_REUSE_PORT = 1, WX_OPT_REUSE_ADDR = 2, WX_OPT_NO_DELAY = 3, WX_OPT_BROADCAST = 6, WX_OPT_KEEP_ALIVE = 12 };
@@ -106,6 +111,29 @@ static uint8_t st_get(int fd) { return (fd >= 0 && fd < MAX_TRACKED_FD) ? __atom
 static void    st_set(int fd, uint8_t v) { if (fd >= 0 && fd < MAX_TRACKED_FD) __atomic_store_n(&fd_state[fd], v, __ATOMIC_RELAXED); }
 
 static int fail(int e) { errno = e; return -1; }
+
+/* Without --net Wasmer lets sock_open succeed but answers bind with ENOTSUP (58) and the other
+   calls with IO or INVAL (ms31 nonet), which shows up in a program as "TCP.Unexpected 58".
+   For the calls that set a socket up, 58 is turned into ENETDOWN, which TCP.m3 already maps to
+   IP.Unreachable, and a one-line hint goes to stderr once (register 91). */
+static int net_fail(int e)
+{
+    static _Atomic int told;
+    if (e == ENOTSUP) {
+        if (atomic_exchange_explicit(&told, 1, memory_order_relaxed) == 0)
+            fputs("m3neos: the host refused a network call (is the program running without --net?)\n", stderr);
+        e = ENETDOWN;
+    }
+    return fail(e);
+}
+
+/* dup and dup2 (WasixProc.c) call this so that a duplicate of a socket keeps its state. */
+void m3wx_net_copy_state(int from, int to)
+{
+    if (from < 0 || from >= MAX_TRACKED_FD || to < 0 || to >= MAX_TRACKED_FD) return;
+    st_set(to, st_get(from));
+    fd_why[to] = fd_why[from];
+}
 
 /* ---- address conversion --------------------------------------------------------- */
 static uint16_t swap16(uint16_t v) { return (uint16_t)((v << 8) | (v >> 8)); }
@@ -179,13 +207,13 @@ int bind(int fd, const struct sockaddr* sa, socklen_t len)
 {
     wx_addr_t a; int e = to_wx(sa, len, &a);
     if (e == 0) e = m3wx_sock_bind(fd, &a);
-    return e ? fail(e) : 0;
+    return e ? net_fail(e) : 0;
 }
 
 int listen(int fd, int backlog)
 {
     int e = m3wx_sock_listen(fd, backlog);
-    return e ? fail(e) : 0;
+    return e ? net_fail(e) : 0;
 }
 
 /* 1 connected, 0 still pending, -1 failed with *why set to an errno.  Never a zero timeout.
@@ -230,7 +258,7 @@ int connect(int fd, const struct sockaddr* sa, socklen_t len)
     if (e == 0) e = m3wx_sock_connect(fd, &a);
     /* 7.0.1 answers 0 even when the connect has only started; 7.5.0 answers EINPROGRESS then.
        Both mean "started": a second sock_connect would fail with ENOTSUP, so never repeat it. */
-    if (e != 0 && e != EINPROGRESS) return fail(e);
+    if (e != 0 && e != EINPROGRESS) return net_fail(e);
     st_set(fd, kind | S_CONNECTING);
     if (is_blocking(fd)) {                         /* POSIX: a blocking connect waits */
         int why = ECONNREFUSED, r = 0;
@@ -314,6 +342,12 @@ ssize_t recvfrom(int fd, void* buf, size_t n, int flags, struct sockaddr* src, s
 }
 
 /* Option values are the Linux/musl ones m3core.h falls back to (Usocket exports them). */
+#ifndef SO_TYPE
+#define SO_TYPE 3
+#endif
+#ifndef SO_ERROR
+#define SO_ERROR 4
+#endif
 #ifndef SO_BROADCAST
 #define SO_BROADCAST 6
 #endif
@@ -342,15 +376,68 @@ int setsockopt(int fd, int level, int name, const void* val, socklen_t len)
     return e ? fail(e) : 0;
 }
 
+/* getsockopt (register 89).  SO_ERROR first: the reason of a failed connect, read once and
+   cleared.  The connect state machine above keeps the reason in fd_why after it has consumed
+   LAST_ERROR, so that is reported first; otherwise the host's LAST_ERROR is read (value 0:
+   no error).  SO_TYPE comes from the tracked kind; the boolean options are asked of the host. */
+int getsockopt(int fd, int level, int name, void* val, socklen_t* len)
+{
+    int out = 0;
+    if (val == NULL || len == NULL || *len < sizeof(int)) return fail(EINVAL);
+    if (level == SOL_SOCKET) {
+        switch (name) {
+        case SO_ERROR: {
+            uint8_t st = st_get(fd);
+            uint64_t last = 0;
+            if ((st & 0x0f) == S_FAILED && fd_why[fd & (MAX_TRACKED_FD - 1)] != 0) {
+                out = fd_why[fd & (MAX_TRACKED_FD - 1)];
+                fd_why[fd & (MAX_TRACKED_FD - 1)] = 0;
+            } else {
+                int e = m3wx_sock_get_opt_size(fd, WX_OPT_LAST_ERROR, &last);
+                if (e != 0) return fail(e);
+                out = (last < 256) ? (int) last : EIO;
+            }
+            break; }
+        case SO_TYPE: {
+            uint8_t k = st_get(fd) & 0xf0;
+            if (k == 0) return fail(ENOTSOCK);
+            out = (k == K_STREAM) ? SOCK_STREAM : SOCK_DGRAM;
+            break; }
+        case SO_REUSEADDR: case SO_REUSEPORT: case SO_KEEPALIVE: case SO_BROADCAST: {
+            uint8_t f = 0;
+            int opt = name == SO_REUSEADDR ? WX_OPT_REUSE_ADDR : name == SO_REUSEPORT ? WX_OPT_REUSE_PORT
+                    : name == SO_KEEPALIVE ? WX_OPT_KEEP_ALIVE : WX_OPT_BROADCAST;
+            int e = m3wx_sock_get_opt_flag(fd, opt, &f);
+            if (e != 0) return fail(e);
+            out = f;
+            break; }
+        default: return fail(ENOPROTOOPT);
+        }
+    } else if (level == IPPROTO_TCP && name == TCP_NODELAY) {
+        uint8_t f = 0;
+        int e = m3wx_sock_get_opt_flag(fd, WX_OPT_NO_DELAY, &f);
+        if (e != 0) return fail(e);
+        out = f;
+    } else {
+        return fail(ENOPROTOOPT);
+    }
+    *(int*) val = out;
+    *len = sizeof(int);
+    return 0;
+}
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
 
 
 /* ======================================================================================
-   Names.  Numeric dotted quads and "localhost" only, for now: enough for loopback and
-   for programs that were handed addresses.  Real resolution is the WASIX "resolve"
-   import, to be added behind resolve_name() below; nothing else here would change.
+   Names.  A dotted quad and "localhost" are answered here; anything else goes to the
+   WASIX "resolve" import (register 88), inside a safe region because a lookup can take
+   seconds.  Measured on Wasmer 7.5.0 (ms31 resolve): it needs --net (without it the call
+   fails with IO), answers IPv4 and IPv6 entries of 18 bytes, takes the inet_aton shorthand
+   forms ("1.2.3" is 1.2.0.3), and any failure, a name that does not exist and a missing
+   network alike, is the one error IO, so every failure here is HOST_NOT_FOUND / EAI_NONAME.
    ====================================================================================== */
 
 _Thread_local int h_errno;
@@ -376,25 +463,45 @@ static int parse_quad(const char* s, uint32_t* out)      /* *out in network byte
     return 1;
 }
 
-static int resolve_name(const char* name, uint32_t* out)  /* 1 and *out, or 0 */
+enum { MAX_ADDRS = 8 };
+typedef struct { uint8_t tag; uint8_t pad; uint8_t a[16]; } wx_ip_t;       /* 18 bytes; tag 1 = inet4, 2 = inet6 */
+typedef char wx_ip_size_check[(sizeof(wx_ip_t) == 18) ? 1 : -1];
+
+/* All IPv4 addresses of a name, up to max; their count (0: unknown).  Addresses in network order. */
+static int resolve_all(const char* name, uint32_t* out, int max)
 {
-    if (parse_quad(name, out)) return 1;
-    if (name != NULL && strcmp(name, "localhost") == 0) { parse_quad("127.0.0.1", out); return 1; }
-    return 0;
+    wx_ip_t ips[16];
+    uint32_t got = 0;
+    int i, n = 0, e, tok;
+    if (name == NULL || max < 1) return 0;
+    if (parse_quad(name, &out[0])) return 1;
+    if (strcmp(name, "localhost") == 0) { parse_quad("127.0.0.1", &out[0]); return 1; }
+    if (name[0] == 0 || strlen(name) > 255) return 0;
+    tok = nthr_safe_begin();
+    e = m3wx_resolve(name, (uint32_t) strlen(name), 0, ips, 16, &got);
+    nthr_safe_end(tok);
+    if (e != 0 || got > 16) return 0;                 /* "got" is only meaningful on success */
+    for (i = 0; i < (int) got && n < max; i++)
+        if (ips[i].tag == WX_AF_INET4) memcpy(&out[n++], ips[i].a, 4);
+    return n;
 }
+
 
 static _Thread_local struct hostent he;
 static _Thread_local char*          he_aliases[1];
-static _Thread_local char*          he_addrs[2];
-static _Thread_local uint32_t       he_addr;
-static _Thread_local char           he_name[64];
+static _Thread_local char*          he_addrs[MAX_ADDRS + 1];
+static _Thread_local uint32_t       he_addr[MAX_ADDRS];
+static _Thread_local char           he_name[256];
 
-static struct hostent* hostent_for(const char* name, uint32_t a)
+static struct hostent* hostent_for(const char* name, const uint32_t* a, int count)
 {
     size_t n = strlen(name);
+    int i;
     if (n >= sizeof he_name) n = sizeof he_name - 1;
     memcpy(he_name, name, n); he_name[n] = 0;
-    he_addr = a; he_aliases[0] = NULL; he_addrs[0] = (char*)&he_addr; he_addrs[1] = NULL;
+    he_aliases[0] = NULL;
+    for (i = 0; i < count; i++) { he_addr[i] = a[i]; he_addrs[i] = (char*) &he_addr[i]; }
+    he_addrs[count] = NULL;
     he.h_name = he_name; he.h_aliases = he_aliases; he.h_addrtype = AF_INET;
     he.h_length = 4; he.h_addr_list = he_addrs;
     return &he;
@@ -402,9 +509,10 @@ static struct hostent* hostent_for(const char* name, uint32_t a)
 
 struct hostent* gethostbyname(const char* n)
 {
-    uint32_t a;
-    if (!resolve_name(n, &a)) { h_errno = HOST_NOT_FOUND; return NULL; }
-    return hostent_for(n, a);
+    uint32_t a[MAX_ADDRS];
+    int count = resolve_all(n, a, MAX_ADDRS);
+    if (count <= 0) { h_errno = HOST_NOT_FOUND; return NULL; }
+    return hostent_for(n, a, count);
 }
 
 struct hostent* gethostbyaddr(const void* addr, socklen_t len, int type)
@@ -414,7 +522,7 @@ struct hostent* gethostbyaddr(const void* addr, socklen_t len, int type)
     memcpy(&a, addr, 4);
     parse_quad("127.0.0.1", &lo);
     if (a != lo) { h_errno = HOST_NOT_FOUND; return NULL; }
-    return hostent_for("localhost", a);
+    return hostent_for("localhost", &a, 1);
 }
 
 static int parse_port(const char* s, int numericOnly, uint16_t* out)
@@ -434,38 +542,44 @@ int getaddrinfo(const char* node, const char* service, const struct addrinfo* hi
 {
     int flags = hints ? hints->ai_flags : 0;
     int family = hints ? hints->ai_family : AF_UNSPEC;
-    uint32_t a;
+    uint32_t a[MAX_ADDRS];
+    int count = 0, i;
     uint16_t port = 0;
-    struct addrinfo* ai;
-    struct sockaddr_in* sa;
+    struct addrinfo *head = NULL, *tail = NULL;
 
     *res = NULL;
     if (family != AF_UNSPEC && family != AF_INET) return EAI_FAMILY;
     if (node == NULL && service == NULL) return EAI_NONAME;
     if (node == NULL) {
-        parse_quad((flags & AI_PASSIVE) ? "0.0.0.0" : "127.0.0.1", &a);
-    } else if (parse_quad(node, &a)) {
-        /* numeric */
+        parse_quad((flags & AI_PASSIVE) ? "0.0.0.0" : "127.0.0.1", &a[0]);
+        count = 1;
+    } else if (parse_quad(node, &a[0])) {
+        count = 1;                                  /* numeric */
     } else if (flags & AI_NUMERICHOST) {
         return EAI_NONAME;
-    } else if (!resolve_name(node, &a)) {
+    } else if ((count = resolve_all(node, a, MAX_ADDRS)) <= 0) {
         return EAI_NONAME;
     }
     if (service != NULL && !parse_port(service, flags & AI_NUMERICSERV, &port)) return EAI_SERVICE;
 
-    ai = (struct addrinfo*)calloc(1, sizeof *ai + sizeof *sa);
-    if (ai == NULL) return EAI_MEMORY;
-    sa = (struct sockaddr_in*)(ai + 1);
-    sa->sin_family = AF_INET;
-    sa->sin_port = htons(port);
-    memcpy(&sa->sin_addr, &a, 4);
-    ai->ai_flags = flags;
-    ai->ai_family = AF_INET;
-    ai->ai_socktype = hints ? hints->ai_socktype : 0;
-    ai->ai_protocol = hints ? hints->ai_protocol : 0;
-    ai->ai_addrlen = sizeof *sa;
-    ai->ai_addr = (struct sockaddr*)sa;
-    *res = ai;
+    for (i = 0; i < count; i++) {
+        struct sockaddr_in* sa;
+        struct addrinfo* ai = (struct addrinfo*)calloc(1, sizeof *ai + sizeof *sa);
+        if (ai == NULL) { freeaddrinfo(head); return EAI_MEMORY; }
+        sa = (struct sockaddr_in*)(ai + 1);
+        sa->sin_family = AF_INET;
+        sa->sin_port = htons(port);
+        memcpy(&sa->sin_addr, &a[i], 4);
+        ai->ai_flags = flags;
+        ai->ai_family = AF_INET;
+        ai->ai_socktype = hints ? hints->ai_socktype : 0;
+        ai->ai_protocol = hints ? hints->ai_protocol : 0;
+        ai->ai_addrlen = sizeof *sa;
+        ai->ai_addr = (struct sockaddr*)sa;
+        if (tail != NULL) tail->ai_next = ai; else head = ai;
+        tail = ai;
+    }
+    *res = head;
     return 0;
 }
 

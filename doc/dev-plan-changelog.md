@@ -1,6 +1,18 @@
 # Changelog: revision notes v10-v18, the v18 near-term sequence and the v18 commit-granularity table, verbatim and superseded
 
-*Reflects plan v20, 2026-11-29. Text below is moved verbatim from dev-plan18.md (lines 1-89, 331-347, 2473-2491).*
+*Reflects plan v21, 2026-12-06. Text below is moved verbatim from dev-plan18.md (lines 1-89, 331-347, 2473-2491).*
+
+## Plan v21 (2026-12-06): process spawn, name resolution and the clean-ups; M8 met
+
+The plan is now v21 (`dev-plan21.md`); `dev-plan20.md` stays as committed. The changed text is in sections 1.1, 1.2.6, 1.2.7, 1.3, 2.1, 2.2 (row 53 moved), 2.4, 2.5, 3.1, 3.1.1 and 3.2, and in Stage 3, the last section of [`phase-l.md`](phase-l.md).
+
+- **Process spawn works on wasm32 (the process half of M8; register 93).** `Process.Create` and `Wait` through WASIX `proc_spawn3`, `proc_join`, `proc_signal`, `proc_id` and `fd_dup`, behind one POSIX-named shim (`WasixProc.c`), with `ProcessWasi.m3` in `neolib` and a real `WaitProcess`. One spawner thread makes every spawn, because a child lives only as long as the thread that spawned it. Measured first (`ms31`), then written (`ms32`).
+- **A child is another wasm instance in the same Wasmer OS process** (1 OS process, 0 child OS processes, threads 8 to 12 with three children). It gets the parent's capabilities and no more, cannot reach native binaries, and has no OS-level isolation. The shim cannot yet give it fewer preopens (96). The question came from the user, who saw that a child's `getcwd` says `/`.
+- **The small items closed with it:** real name resolution through the `resolve` import (88), `getsockopt` and `SO_ERROR` (89), the `IntermittentRead` spin (90), the `--net` error (91), the assembler flags in `etc/wasm32` (92) and the `RTIO` flush at exit (53). **M8 is met.**
+- **Evidence.** `ms32` C half: 14 of 14 modes on Cranelift and on `--llvm`, Wasmer 7.5.0, clang 22.1.0 with wasi-sdk 33 (sandbox). On the user's machine (clang 22.1.2, sysroot `/opt/wasi-sysroot-33.0`, Wasmer 7.5.0): the Modula-3 half passes all nine checks and ends with `mainMS32 END`, built with all of this sprint's changes applied, including the `etc/wasm32` override installed in `/usr/local/m3neos/etc`; `resolve` with real names passes (`example.com`, `dns.google`). The one failure on the way was a test bug (the `cat` count).
+- **Shared files touched:** `FilePosix.m3` (90) and `RTProcess.m3` (53), each a named decision; neither has been exercised on x86_64 (100).
+- **New register rows 94 to 100** (IPv6, a child's working directory, least-privilege spawn, `PATH` search, the `compile_c` copy, process and signal limits, x86_64 coverage). Updates to 23, 57, 59, 61, 69, 75 and 86. Principles 9 and 10 added; working-rule candidates 23 to 25 proposed.
+- **Not done:** M9, the carry-over items above, and a clean-up of the `etc/wasm32` copy of `compile_c`.
 
 ## Plan v20 (2026-11-29): reactor landed, `neolib` and networking on wasm32
 

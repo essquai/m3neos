@@ -1,0 +1,466 @@
+wx31 report, 2026-12-06T21:02:19Z
+clang:   clang version 22.1.0-wasi-sdk (https://github.com/llvm/llvm-project 4434dabb69916856b824f68a64b029c67175e532)
+sysroot: (none given, the default of clang)
+wasmer:  wasmer 7.5.0 
+host:    Linux x86_64
+
+=============== MODE ids 
+wx31 ids
+  proc_id errno 0 ok pid=1; proc_parent(self) errno 0 ok ppid=0; proc_parent(ppid) errno 8 BADF -> -1
+  libc getpid() (emulated) = 42
+    expect: proc_id works and returns a positive pid                                       yes
+  proc_parent(999999) errno 8 BADF
+wx31: done, 0 expectation(s) failed
+--- ids: exit 0, 20 ms wall: PASS
+
+=============== MODE dup 
+wx31 dup
+    expect: pipe()                                                                         yes
+  pipe fds 6 7
+  fd_dup(write end 7) errno 0 ok -> fd 8 (other)
+    expect: fd_dup returns the lowest free fd above                                        yes
+    expect: write through the duplicate                                                    yes
+    expect: read it from the pipe's read end                                               yes
+    expect: duplicate still writes after the original write end was closed                 yes
+    expect: ...and the data arrives                                                        yes
+  read on an empty pipe with one write end still open: -1 errno 6
+    expect: empty pipe, writer still open: EAGAIN, not EOF                                 yes
+  read after the last write end closed: 0
+    expect: after the last duplicate closes, the reader sees EOF                           yes
+  after O_NONBLOCK on the original: original flags 0x4000004, duplicate flags 0x4000000
+  INFO: O_NONBLOCK is NOT shared between a descriptor and its duplicate
+  fd_dup(1) errno 0 ok -> fd 6 (char)
+  [through the duplicate of stdout]
+  fd_dup(77, closed) errno 8 BADF
+    expect: fd_dup of a closed fd is EBADF (8)                                             yes
+  fd_dup(-1) errno 8 BADF
+wx31: done, 0 expectation(s) failed
+--- dup: exit 0, 24 ms wall: PASS
+
+=============== MODE dup2 
+wx31 dup2
+  fd_dup2(1, min=20, cloexec=0) errno 0 ok -> fd 20 (char)
+    expect: the result is at least the minimum                                             yes
+  fd_dup2(1, min=3, cloexec=1) errno 0 ok -> fd 6
+  F_GETFD of that fd = 1 (FD_CLOEXEC is 1)
+  fd_dup2(1, min=5000) errno 0 ok -> fd 5000
+  fd_dup2(99 closed, min=10) errno 8 BADF
+    expect: fd_dup2 of a closed fd is EBADF (8)                                            yes
+wx31: done, 0 expectation(s) failed
+--- dup2: exit 0, 19 ms wall: PASS
+
+=============== MODE renum 
+wx31 renum
+  pipes p=6,7 q=8,9
+  fd_renumber(from=7, to=9) errno 0 ok
+  after: from fd 7 is other, to fd 9 is other
+  INFO: fd_renumber LEAVES the source open (POSIX dup2 does)
+    expect: the target fd is open                                                          yes
+  a write to the target arrives into pipe p (read gave 1)
+    expect: the target now refers to the source's pipe                                     yes
+  the replaced pipe q's read end now reads 0 errno 0 (0 = EOF: the old target was really closed)
+  dup then renumber to 1000: errno 0 ok; fd 1000 is other; the duplicate 12 is other
+  fd_renumber(x, x) errno 0 ok; x is other
+  fd_renumber(98 closed, 99) errno 8 BADF
+wx31: done, 0 expectation(s) failed
+--- renum: exit 0, 22 ms wall: PASS
+
+=============== MODE spawn 
+wx31 spawn
+  spawn args: errno 0 ok pid=2
+    expect: spawn3 of the child module succeeds                                            yes
+argc=4
+arg 0=/w/wx31c.wasm
+arg 1=args
+arg 2=one
+arg 3=two words
+  join: errno 0 ok got=2 tag=1 code=0 sig=0
+    expect: join reports a normal exit with code 0                                         yes
+  exit(0): spawn 0 ok, join 0 ok, tag=1 code=0 sig=0
+  exit(1): spawn 0 ok, join 0 ok, tag=1 code=1 sig=0
+  exit(3): spawn 0 ok, join 0 ok, tag=1 code=3 sig=0
+  exit(79): spawn 0 ok, join 0 ok, tag=1 code=79 sig=0
+  exit(80): spawn 0 ok, join 0 ok, tag=1 code=79 sig=0
+  exit(100): spawn 0 ok, join 0 ok, tag=1 code=79 sig=0
+  exit(255): spawn 0 ok, join 0 ok, tag=1 code=79 sig=0
+  exit(256): spawn 0 ok, join 0 ok, tag=1 code=0 sig=0
+  exit(300): spawn 0 ok, join 0 ok, tag=1 code=44 sig=0
+env WX31_A=alpha
+  spawn with explicit env: errno 0 ok
+env WX31_B=beta two
+env PATH unset
+env WX31_A unset
+  spawn with NULL env (inherit): errno 0 ok
+env WX31_B unset
+env PATH unset
+  proc_spawn2 (newline-separated args): errno 0 ok pid=14
+  join: errno 0 ok tag=1 code=4 sig=0
+wx31: done, 0 expectation(s) failed
+--- spawn: exit 0, 38 ms wall: PASS
+
+=============== MODE spawn2 (wasmer --env WX31_P=parent)
+wx31 spawn2
+  spawn missing program (absolute)           errno 45 NOEXEC      pid=2
+  spawn a directory                          errno 45 NOEXEC      pid=3
+  spawn a text file                          errno 45 NOEXEC      pid=4
+  spawn empty name                           errno 45 NOEXEC      pid=5
+  spawn relative name                        errno 45 NOEXEC      pid=6
+  spawn name with ./                         errno 45 NOEXEC      pid=7
+  spawn absolute name, correct               errno 0 ok           pid=8  join 0 ok tag=1 code=6 sig=0
+  spawn a name that is a prefix of a path    errno 45 NOEXEC      pid=9
+  two failed spawns reported pids 10 and 11 (a failed spawn consumes a pid)
+  child with NULL env sees: env WX31_P=parent
+env PATH unset
+  (join 0, tag=1 code=0 sig=0)
+  args with an empty string and an embedded newline (spawn errno 0 ok):
+      argc=5
+      arg 0=/w/wx31c.wasm
+      arg 1=args
+      arg 2=
+      arg 3=a
+      b
+      arg 4=tail
+  child's cwd: cwd /
+  parent's getcwd: /
+  child: ids pid=15 ppid=0 (errno 0, 0)
+wx31: done, 0 expectation(s) failed
+--- spawn2: exit 0, 30 ms wall: PASS
+
+=============== MODE exitsweep 
+wx31 exitsweep
+  exit status as join reports it, for exit codes 0..299 (value after '>' when it differs):
+  [0..79 exact] 80>79 81>79 82>79 83>79 84>79 85>79 86>79 87>79 88>79 89>79 90>79 91>79 92>79 93>79 94>79 95>79 96>79 97>79 98>79 99>79 100>79 101>79 102>79 103>79 104>79 105>79 106>79 107>79 108>79 109>79 110>79 111>79 112>79 113>79 114>79 115>79 116>79 117>79 118>79 119>79 120>79 121>79 122>79 123>79 124>79 125>79 126>79 127>79 128>79 129>79 130>79 131>79 132>79 133>79 134>79 135>79 136>79 137>79 138>79 139>79 140>79 141>79 142>79 143>79 144>79 145>79 146>79 147>79 148>79 149>79 150>79 151>79 152>79 153>79 154>79 155>79 156>79 157>79 158>79 159>79 160>79 161>79 162>79 163>79 164>79 165>79 166>79 167>79 168>79 169>79 170>79 171>79 172>79 173>79 174>79 175>79 176>79 177>79 178>79 179>79 180>79 181>79 182>79 183>79 184>79 185>79 186>79 187>79 188>79 189>79 190>79 191>79 192>79 193>79 194>79 195>79 196>79 197>79 198>79 199>79 200>79 201>79 202>79 203>79 204>79 205>79 206>79 207>79 208>79 209>79 210>79 211>79 212>79 213>79 214>79 215>79 216>79 217>79 218>79 219>79 220>79 221>79 222>79 223>79 224>79 225>79 226>79 227>79 228>79 229>79 230>79 231>79 232>79 233>79 234>79 235>79 236>79 237>79 238>79 239>79 240>79 241>79 242>79 243>79 244>79 245>79 246>79 247>79 248>79 249>79 250>79 251>79 252>79 253>79 254>79 255>79 256>0 257>1 258>2 259>3 260>4 261>5 262>6 263>7 264>8 265>9 266>10 267>11 268>12 269>13 270>14 271>15 272>16 273>17 274>18 275>19 276>20 277>21 278>22 279>23 280>24 281>25 282>26 283>27 284>28 285>29 286>30 287>31 288>32 289>33 290>34 291>35 292>36 293>37 294>38 295>39 296>40 297>41 298>42 299>43 
+  INFO: the status is exact for codes 0..79, 220 of 300 codes are altered
+    expect: codes 0, 1 and 2 pass through                                                  yes
+wx31: done, 0 expectation(s) failed
+--- exitsweep: exit 0, 310 ms wall: PASS
+
+=============== MODE spawnio 
+wx31 spawnio
+  stderr captured: 'to-stderr' (join 0, tag=1 code=0 sig=0)
+    expect: the child's stderr went into the pipe and the pipe reached EOF                 yes
+  stdin from a pipe: spawn 0 ok, child said 'cat 10000 bytes, 100 lines'
+    expect: the child read all 10000 bytes and saw EOF when the parent closed its write end yes
+  INFO: pipe capacity: at least 8 MiB, no back-pressure seen (8389120 bytes written without EAGAIN; the probe stops at 8 MiB)
+  bulk: spawn 0 ok, read 1000010 bytes, eof=1, 4 ms
+    expect: 1,000,000 bytes plus the trailer arrived and the pipe reached EOF              yes
+  echo: sent 524288, received 524288, eof=1, identical=1, 2 ms
+    expect: 512 KiB through a child (stdin and stdout both pipes) came back identical      yes
+wx31: done, 0 expectation(s) failed
+--- spawnio: exit 0, 59 ms wall: PASS
+
+=============== MODE spawnfd 
+wx31 spawnfd
+  parent fds: pipe 6,7  regular file 8  directory 9  dup 10  cloexec-dup 40
+    parent fd 0 char
+    parent fd 1 char
+    parent fd 2 char
+    parent fd 3 dir
+    parent fd 4 dir
+    parent fd 5 dir
+    parent fd 6 other
+    parent fd 7 other
+    parent fd 8 regular
+    parent fd 9 dir
+    parent fd 10 other
+    parent fd 40 char
+  child with no extra ops (join 0 tag=1 code=0 sig=0):
+      fd 0 open type=char
+      fd 1 open type=other
+      fd 2 open type=other
+      fd 3 open type=dir
+      fd 4 open type=dir
+      fd 5 open type=dir
+      fd 6 open type=other
+      fd 7 open type=other
+      fd 8 open type=regular
+      fd 9 open type=dir
+      fd 10 open type=other
+      fd 11 open type=other
+      fd 12 open type=other
+      fd 40 open type=char
+  child with dup2(25<-pipe read end) and close(file 8) (spawn errno 0 ok, join 0):
+      fd 0 open type=char
+      fd 1 open type=other
+      fd 2 open type=other
+      fd 3 open type=dir
+      fd 4 open type=dir
+      fd 5 open type=dir
+      fd 6 open type=other
+      fd 7 open type=other
+      fd 9 open type=dir
+      fd 10 open type=other
+      fd 11 open type=other
+      fd 12 open type=other
+      fd 25 open type=other
+      fd 40 open type=char
+  close op for an fd that is not open: spawn errno 0 ok, join 0
+  dup2 op from a closed source fd: spawn errno 8 BADF, join -1
+  open op (fd 27 <- wx31.tmp): spawn errno 0 ok, join 0, child saw: fd 27 open type=regular
+
+    expect: the parent's descriptors are all still open                                    yes
+  child with no close ops and the parent closing its write end: eof=0, output '(none)'
+wx31: done, 0 expectation(s) failed
+--- spawnfd: exit 0, 8033 ms wall: PASS
+
+=============== MODE join 
+wx31 join
+  join(any) with no children: errno 12 CHILD got=-1 tag=0 code=0 sig=0
+  join(4242, no such process): errno 0 ok tag=0 code=0 sig=0
+  join(1 = ourselves, nonblocking): errno 0 ok tag=0 code=0 sig=0
+  join(child, nonblocking) while it runs: errno 0 ok got=2 tag=0 code=0 sig=0 (0 ms)
+  join(child, blocking): errno 0 ok got=2 tag=1 code=7 sig=0 after 402 ms
+    expect: the blocking join waited for the child and reported exit code 7                yes
+  join of the same pid again: errno 0 ok tag=1 code=7 sig=0
+  ...and nonblocking: errno 0 ok tag=1 code=7 sig=0
+  two children: pid 3 (500 ms, exit 22) and pid 4 (100 ms, exit 11)
+  join(any) #1: errno 0 ok got=4 tag=1 code=11 sig=0 after 102 ms
+    expect: join(any) returned the child that ended first, and says which                  yes
+  join(any) #2: errno 0 ok got=3 tag=1 code=22 sig=0 after 501 ms
+  join(any) #3, none left: errno 12 CHILD got=-1
+  polled join(any, nonblocking): 1 polls, final errno 0 ok got=5 tag=1 code=5 sig=0, 203 ms
+  join(any, nonblocking) with one running child (300 ms): errno 0 ok got=6 tag=1 code=0 sig=0 after 302 ms
+    expect: join(any) with the nonblocking flag still BLOCKED until the child ended (expected quirk: the flag is ignored for any) yes
+  join(any, nonblocking) with no child at all: errno 12 CHILD got=-1 tag=0 code=0 sig=0
+wx31: done, 0 expectation(s) failed
+--- join: exit 0, 1435 ms wall: PASS
+
+=============== MODE sig 
+wx31 sig
+  signal TERM          : proc_signal 0 ok; child still running after 1 s
+  signal KILL          : proc_signal 0 ok; child ENDED in 21 ms: tag=1 code=27 sig=0
+  signal INT           : proc_signal 0 ok; child ENDED in 22 ms: tag=1 code=27 sig=0
+  signal HUP           : proc_signal 0 ok; child still running after 1 s
+  signal QUIT          : proc_signal 0 ok; child ENDED in 22 ms: tag=1 code=0 sig=0
+  signal USR1          : proc_signal 0 ok; child still running after 1 s
+  signal ALRM          : proc_signal 0 ok; child still running after 1 s
+  signal CHLD          : proc_signal 0 ok; child still running after 1 s
+  signal CONT          : proc_signal 0 ok; child still running after 1 s
+  signal 0 (existence) : proc_signal 0 ok; child still running after 1 s
+  proc_signal to a pid that does not exist: 0 ok
+RuntimeError: unreachable
+    at abort (wx31c.wasm[38]:0x12bc)
+    at main (wx31c.wasm[17]:0xc65)
+    at __main_void (wx31c.wasm[26]:0x1186)
+    at _start (wx31c.wasm[16]:0x351)
+  child that calls abort() (a trap): spawn 0 ok, join 0 ok tag=1 code=45 sig=0
+  INFO: a child killed with signal 9 is reported as tag=1 code=27 sig=0
+    expect: a killed child is reported as a normal exit with code 27 (EINTR), never as tag SIGNAL yes
+wx31: done, 0 expectation(s) failed
+--- sig: exit 0, 8358 ms wall: PASS
+
+=============== MODE sigblocked 
+wx31 sigblocked
+  child 'hold' reads stdin from a pipe whose write end the parent keeps open: spawn 0 ok pid=2
+  after 300 ms, nonblocking join: 0 ok tag=0 code=0 sig=0 (still running expected)
+  proc_signal(15): 0 ok
+  after signal 15: child STILL RUNNING after 4 s in 4011 ms; join 0 ok tag=0 code=0 sig=0
+  proc_signal(9): 0 ok
+  after signal 9: child STILL RUNNING after 4 s in 4021 ms; join 0 ok tag=0 code=0 sig=0
+  after closing the write end: child ended (join 0 ok tag=1 code=0 sig=0)
+    expect: control: with its own write end closed, the blocked child does end when the parent closes the pipe (EOF), exit code 0 yes
+wx31: done, 0 expectation(s) failed
+--- sigblocked: exit 0, 8415 ms wall: PASS
+
+=============== MODE orphan 
+wx31 orphan
+  spawned a child that spins forever: 0 ok pid=2; the parent now exits without joining it
+wx31: done, 0 expectation(s) failed
+--- orphan: exit 0, 27 ms wall: PASS
+
+=============== MODE spawnthr 
+wx31 spawnthr
+  main spawned the child: 0 ok pid=2
+  [joiner thread] join errno 0 ok tag=1 code=5 sig=0 after 801 ms
+  main thread during that join: 126 ticks, 126 MiB allocated and freed, longest gap between ticks 8 ms
+    expect: join in another thread waited for the child and reported exit code 5           yes
+    expect: other threads keep running (and growing memory) while a thread is blocked in proc_join yes
+wx31: done, 0 expectation(s) failed
+--- spawnthr: exit 0, 836 ms wall: PASS
+
+=============== MODE thrmatrix 
+wx31 thrmatrix
+  A  main spawns, main joins                                 join 0 ok tag=1 code=5 sig=0 after 602 ms
+  B  main spawns, a thread joins                             join 0 ok tag=1 code=5 sig=0 after 601 ms
+  C  a thread spawns and stays alive, main joins             join 0 ok tag=1 code=5 sig=0 after 596 ms
+  D  a thread spawns and has exited, main joins              join 0 ok tag=1 code=0 sig=0 after 0 ms
+  E  a thread spawns and has exited, another thread joins    join 0 ok tag=1 code=0 sig=0 after 0 ms
+wx31: done, 0 expectation(s) failed
+--- thrmatrix: exit 0, 1856 ms wall: PASS
+
+=============== MODE thrdie 
+wx31 thrdie
+  mode 1: the spawner thread has exited (after 2 ms), spawn 0 ok pid=3
+      the child's output: 110 bytes, eof=1
+      join: 0 ok tag=1 code=0 sig=0 after another 3 ms
+  mode 2: the spawner thread has exited (after 903 ms), spawn 0 ok pid=5
+      join: 0 ok tag=1 code=5 sig=0 after another 903 ms
+  mode 3: the spawner thread has exited (after 304 ms), spawn 0 ok pid=7
+      join: 0 ok tag=1 code=0 sig=0 after another 304 ms
+wx31: done, 0 expectation(s) failed
+--- thrdie: exit 0, 1236 ms wall: PASS
+
+=============== MODE many 
+wx31 many
+  30 sequential spawn+join: 30 ok, pids 2..31, 44 ms (1 ms each)
+    expect: all 30 sequential children ran and were joined                                 yes
+  10 concurrent children: started 10, joined 10 via join(any), exit codes sum 10, 297 ms
+    expect: ten concurrent children were all collected by join(any)                        yes
+  60 concurrent children: started 60 (first error 0 ok), joined 60, 370 ms
+wx31: done, 0 expectation(s) failed
+--- many: exit 0, 741 ms wall: PASS
+
+=============== MODE fdscan 
+wx31 fdscan
+  fstat scan of fds 0..4095: 6 open, highest 5, 1 ms
+  fd_dup2(1, min=4096): errno 0 ok -> fd 4096
+  fd_dup2(1, min=65536): errno 28 INVAL -> fd -1
+  fd_dup2(1, min=1048576): errno 28 INVAL -> fd -1
+  fd_dup2(1, min=16777216): errno 28 INVAL -> fd -1
+  fd_dup2(1, min=1073741824): errno 28 INVAL -> fd -1
+  fd_dup2(1, min=2147483647): errno 28 INVAL -> fd -1
+  fd_dup(1) repeated: 20000 descriptors made before the probe stopped at 20000 (last fd 20005)
+    expect: fdscan probe finished (the lines above are the result)                         yes
+wx31: done, 0 expectation(s) failed
+--- fdscan: exit 0, 43 ms wall: PASS
+
+=============== MODE argstat 
+wx31 argstat
+  200 arguments: spawn 0 ok, child said: argstat argc=202 total=710 last=4
+  one 100,000-byte argument: spawn 0 ok, child said: argstat argc=3 total=100020 last=100000
+  an environment of 300 variables: spawn 0 ok, child said:
+env WXV0=val0
+env WXV299=val299
+env WXV300 unset
+    expect: argstat probe finished (the lines above are the result)                        yes
+wx31: done, 0 expectation(s) failed
+--- argstat: exit 0, 34 ms wall: PASS
+
+=============== MODE fork1 
+wx31 fork1
+  calling proc_fork(copy_memory=1) in a plain module ...
+--- fork1: exit 79, 27 ms wall: INFO (the process ends with status 79 when proc_fork is called in a plain module)
+
+=============== MODE fork0 
+wx31 fork0
+  calling proc_fork(copy_memory=0) in a plain module ...
+--- fork0: exit 79, 42 ms wall: INFO (the process ends with status 79 when proc_fork is called in a plain module)
+
+=============== MODE forkenv 
+wx31 forkenv
+  proc_fork_env: errno 0 ok pid=2; proc_id before=1 now=2
+  after proc_exec4: errno 0 ok; proc_id now=1; renumber errno was 0 ok; our stdout is char
+  [parent stdout still works]
+  the child's stdout through the pipe (eof=1): argc=3
+arg 0=/w/wx31c.wasm
+arg 1=args
+arg 2=via-fork-env
+
+  join(2): errno 0 ok tag=1 code=0 sig=0
+    expect: vfork shape: exec returned in the parent, which kept its stdout, and the child's output went to the pipe yes
+wx31: done, 0 expectation(s) failed
+--- forkenv: exit 0, 29 ms wall: PASS
+
+=============== MODE forkenvthr 
+wx31 forkenvthr
+  [helper wrote to stdout during the child environment]
+  main: before=1 in-child-env=3 after exec=1 (exec errno 0 ok); main's stdout is char
+  helper thread saw proc_id=1 while main was in the child environment (it kept the PARENT's identity: the swap is per thread)
+  helper's fd_dup(2) gave fd 8; helper's write to stdout worked
+  after the exec returned: fd 8 is OPEN (the helper's fd survived in the parent) in main
+  the child's stdout went to the pipe: yes
+    expect: the vfork shape also works with a second thread alive                          yes
+wx31: done, 0 expectation(s) failed
+--- forkenvthr: exit 0, 136 ms wall: PASS
+
+=============== MODE exec 
+wx31 exec
+  calling proc_exec4 on the child with no fork first ...
+argc=3
+arg 0=/w/wx31c.wasm
+arg 1=args
+arg 2=execd
+--- exec: exit 0, 25 ms wall: PASS
+
+=============== MODE resolve (wasmer --net)
+wx31 resolve
+  resolve("localhost"): errno 0 ok, 1 address(es), 0 ms
+      [0] inet4 127.0.0.1
+  resolve("127.0.0.1"): errno 0 ok, 1 address(es), 0 ms
+      [0] inet4 127.0.0.1
+  resolve("10.1.2.3"): errno 0 ok, 1 address(es), 0 ms
+      [0] inet4 10.1.2.3
+  resolve("::1"): errno 29 IO, 99 address(es), 0 ms
+  resolve("0x7f.1"): errno 0 ok, 1 address(es), 0 ms
+      [0] inet4 127.0.0.1
+  resolve("example.com"): errno 29 IO, 99 address(es), 1 ms
+  resolve("no-such-host.invalid"): errno 29 IO, 99 address(es), 1 ms
+  resolve(""): errno 29 IO, 99 address(es), 0 ms
+  resolve("localhost."): errno 29 IO, 99 address(es), 1 ms
+  resolve("LOCALHOST"): errno 0 ok, 1 address(es), 0 ms
+      [0] inet4 127.0.0.1
+  resolve("a b"): errno 29 IO, 99 address(es), 0 ms
+  resolve("256.1.1.1"): errno 29 IO, 99 address(es), 3 ms
+  resolve("1.2.3"): errno 0 ok, 1 address(es), 0 ms
+      [0] inet4 1.2.0.3
+  resolve("host.docker.internal"): errno 29 IO, 99 address(es), 0 ms
+  resolve("dns.google"): errno 29 IO, 99 address(es), 1 ms
+  resolve(localhost, buffer of 0): errno 0 ok, count 0
+  resolve(localhost, buffer of 1): errno 0 ok, count 1
+  resolve(localhost, port hint 8080): errno 0 ok, count 1
+  resolve(300-character name): errno 29 IO, count 99
+    expect: resolve probe finished (the table above is the result)                         yes
+wx31: done, 0 expectation(s) failed
+--- resolve: exit 0, 55 ms wall: PASS
+
+=============== MODE sockopt (wasmer --net)
+wx31 sockopt
+  sock_open (listener): errno 0 ok fd 6
+  sock_status of a fresh socket: errno 0 ok status 0 (0 opening, 1 opened, 2 closed, 3 failed)
+  bind 127.0.0.1:0: errno 0 ok
+  listen: errno 0 ok
+  local address: errno 0 ok, port field 22470 (host order) / 50775 (swapped)
+  sock_status of the listener: errno 0 ok status 1
+  option census, listener (fd 6): only options that answer are listed (F = flag, S = size, T = time)
+      opt 11:  F:58  S=0  T:28
+  nonblocking connect to the listener: errno 0 ok (completed at once)
+  poll for POLLOUT: 1, revents 0x2
+  sock_status of the client: errno 0 ok status 1
+  LAST_ERROR (opt 11) via get_opt_size on the client: errno 0 ok value 0
+  LAST_ERROR (opt 11) via get_opt_flag on the client: errno 28 INVAL value 99
+  option census, connected client (fd 7): only options that answer are listed (F = flag, S = size, T = time)
+      opt  3:  F=0  S:28  T:28
+      opt  4:  F=0  S:28  T:28
+      opt 11:  F:28  S=0  T:28
+      opt 12:  F=0  S:28  T:28
+  nonblocking connect to a closed port 48849: errno 26 INPROGRESS
+  poll: 1, revents 0x2000 (POLLOUT 0x2, POLLERR 0x1000, POLLHUP 0x2000)
+  sock_status after the refusal: errno 0 ok status 3
+  LAST_ERROR via get_opt_size after the refusal: errno 0 ok value 14 (14 = CONNREFUSED)
+  LAST_ERROR via get_opt_flag after the refusal: errno 28 INVAL value 99
+  LAST_ERROR read a second time: errno 0 ok value 0 (is it cleared by reading?)
+  read on the refused socket: 0 errno 0
+    expect: sockopt probe finished (the lines above are the result)                        yes
+wx31: done, 0 expectation(s) failed
+--- sockopt: exit 0, 32 ms wall: PASS
+
+=============== MODE nonet 
+wx31 nonet
+  sock_open TCP: errno 0 ok fd 6
+  sock_open UDP: errno 0 ok fd 7
+  bind TCP 127.0.0.1:0: errno 58 NOTSUP
+  listen: errno 28 INVAL
+The current package is requesting networking access.
+Run the package with `--net` flag to bypass the prompt.
+  connect UDP to 127.0.0.1:9: errno 29 IO
+  connect TCP to 127.0.0.1:9: errno 29 IO
+  resolve(localhost): errno 29 IO count 0
+  resolve(127.0.0.1): errno 29 IO count 0
+  sock_status(5, not a socket): errno 57 NOTSOCK
+  fd_pipe without --net: works
+  proc_spawn3 without --net: errno 0 ok
+    expect: nonet probe finished (the lines above are the result)                          yes
+wx31: done, 0 expectation(s) failed
+--- nonet: exit 0, 38 ms wall: PASS
+
+SUMMARY: 25 passed, 2 informational, 0 failed

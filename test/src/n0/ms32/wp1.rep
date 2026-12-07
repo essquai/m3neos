@@ -1,0 +1,22 @@
+wp1 report, 2026-12-06T23:09:38Z
+clang:   Ubuntu clang version 22.1.2 (1ubuntu1)
+sysroot: /opt/wasi-sysroot-33.0
+wasmer:  wasmer 7.5.0 
+host:    Linux x86_64
+shim:    /home/essquai/Code/m3neos/pkg/neocore/src/unix/WASI
+
+=============== MODE resolve (wasmer --net)
+wp1 resolve
+ok   getaddrinfo(localhost) is 127.0.0.1
+ok   getaddrinfo(10.1.2.3) is itself
+ok   the shorthand 1.2.3 means 1.2.0.3 (the host's inet_aton rules)
+ok   an unknown name: EAI_NONAME (-2)
+ok   AI_NUMERICHOST refuses a name
+ok   gethostbyname(localhost)
+ok   gethostbyname of an unknown name: NULL, HOST_NOT_FOUND
+INFO getaddrinfo(example.com): 2 address(es): 104.20.23.154:80 172.66.147.243:80
+INFO getaddrinfo(dns.google): 2 address(es): 8.8.8.8:80 8.8.4.4:80
+wp1: done, 0 check(s) failed
+--- resolve: exit 0, 168 ms wall: PASS
+
+SUMMARY: 1 passed, 0 failed

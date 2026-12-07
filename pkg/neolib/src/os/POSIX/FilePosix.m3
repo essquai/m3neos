@@ -234,7 +234,10 @@ PROCEDURE IntermittentRead(
         RETURN -1
       END;
 
-      EVAL SchedulerPosix.IOWait(h.fd, TRUE)
+      (* Do not spin on an Error answer, raise instead *)
+      IF SchedulerPosix.IOWait(h.fd, TRUE) = SchedulerPosix.WaitResult.Error THEN
+        OSErrorPosix.Raise0T (Uerror.EBADF, "IntermittentReadWait");
+      END
     END
   END IntermittentRead;    
 
@@ -275,7 +278,9 @@ PROCEDURE IntermittentWrite(h: File.T; READONLY b: ARRAY OF File.Byte)
         OSErrorPosix.Raise0T (errno, "FilePosixIntermittentWrite!Block!Again");
       END;
 
-      EVAL SchedulerPosix.IOWait(h.fd, FALSE)
+      IF SchedulerPosix.IOWait(h.fd, FALSE) = SchedulerPosix.WaitResult.Error THEN
+        OSErrorPosix.Raise0T (Uerror.EBADF, "IntermittentWriteWait");
+      END
     END
   END IntermittentWrite;
 

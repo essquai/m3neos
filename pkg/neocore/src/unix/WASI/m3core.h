@@ -343,6 +343,10 @@ struct sockaddr_un
 #define SO_KEEPALIVE 9
 #define SO_LINGER    13
 #endif
+#ifndef SO_ERROR /* read by getsockopt in WasixNet.c; Usocket exports them */
+#define SO_TYPE  3
+#define SO_ERROR 4
+#endif
 #ifndef TRY_AGAIN /* <netdb.h> h_errno values */
 #define HOST_NOT_FOUND 1
 #define TRY_AGAIN    2
@@ -353,13 +357,12 @@ struct sockaddr_un
 
 /* -- processes ----------------------------------------------------------- */
 static inline pid_t fork(void) { M3_WASI_ENOSYS(-1); }
-static inline pid_t waitpid(pid_t pid, int* status, int options)
-{ (void)pid; (void)status; (void)options; M3_WASI_ENOSYS(-1); }
+pid_t waitpid(pid_t pid, int* status, int options);   /* real one in WasixProc.c (WASIX proc_join) */
 static inline int execv(const char* p, char* const a[]) { (void)p; (void)a; M3_WASI_ENOSYS(-1); }
 static inline int execvp(const char* p, char* const a[]) { (void)p; (void)a; M3_WASI_ENOSYS(-1); }
 static inline int execve(const char* p, char* const a[], char* const e[])
 { (void)p; (void)a; (void)e; M3_WASI_ENOSYS(-1); }
-static inline int kill(pid_t pid, int sig) { (void)pid; (void)sig; M3_WASI_ENOSYS(-1); }
+int kill(pid_t pid, int sig);                         /* real one in WasixProc.c (WASIX proc_signal) */
 static inline FILE* popen(const char* c, const char* m) { (void)c; (void)m; M3_WASI_ENOSYS(NULL); }
 static inline int pclose(FILE* f) { (void)f; M3_WASI_ENOSYS(-1); }
 
@@ -383,8 +386,8 @@ static inline FILE* m3_wasi_tmpfile(void) { M3_WASI_ENOSYS(NULL); }
 #endif
 
 /* -- descriptors, modes, ownership --------------------------------------- */
-static inline int dup(int fd) { (void)fd; M3_WASI_ENOSYS(-1); }
-static inline int dup2(int fd, int fd2) { (void)fd; (void)fd2; M3_WASI_ENOSYS(-1); }
+int dup(int fd);                                      /* real ones in WasixProc.c (WASIX fd_dup, fd_renumber) */
+int dup2(int fd, int fd2);
 int pipe(int fd[2]);   /* real one in WasixNet.c, from the WASIX fd_pipe import */
 static inline int getdtablesize(void) { return 1024; }
 static inline int mknod(const char* p, mode_t m, dev_t d) { (void)p; (void)m; (void)d; M3_WASI_ENOSYS(-1); }

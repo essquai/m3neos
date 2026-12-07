@@ -23,6 +23,50 @@ SYSTEM_CXXC = "clang++ -g" & CC_FLAGS
 
 readonly SYSTEM_ASM = "clang --target=wasm32-wasip1-threads" % Assembler
 
+% Assembly sources (nthr_wasi.s) are given only the flags an assembler can use: the C flags above
+% draw "argument unused" warnings (register 92).  Measured: the object is byte-identical.  Every
+% other file goes the way Unix.common's compile_c sends it, whose body follows (it is defined only
+% if no earlier definition exists, so this one has to carry all of it).
+WASI_AS_FLAGS = " -g --target=wasm32-wasip1-threads -matomics -mexception-handling"
+
+proc compile_c(source, object, options, optimize, debug) is
+
+    if equal(pn_lastext(source), "s")
+        return try_exec("@clang" & WASI_AS_FLAGS, "-c", source, "-o", object)
+    end
+
+    configure_c_compiler()
+
+    local args = options
+    if M3_PROFILING args += "-pg" end
+    if debug args += "-g" end
+
+    if not defined ("SYSTEM_CXXC")
+       SYSTEM_CXXC = SYSTEM_CC
+    end
+
+    % hack: RTReferences needs some macros defined.
+    % TODO: add c_options flags in m3makefiles for c
+    %
+    args += "-DMALLOC=vmalloc -DEMMALLOC_MEMVALIDATE -DEMMALLOC_VERBOSE"
+
+    local ret_code = 1
+
+    if equal(source, "_m3main.c")
+       ret_code = try_exec ("@" & SYSTEM_CXXC, args, "-c -xc++", source, "-o", object)
+    else
+       ret_code = try_exec ("@" & SYSTEM_CC, args, "-c", source, "-o", object)
+    end
+
+    if not equal(ret_code, 0) and equal(source, "_m3main.c")
+        % for _m3main.c, try also as C instead of C++ for older cm3
+        % NOTE: This is gcc specific.
+        ret_code = try_exec (SYSTEM_CC, args, "-xc -c", source, "-o", object)
+    end
+
+    return ret_code
+end
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %
 % AMD64.common

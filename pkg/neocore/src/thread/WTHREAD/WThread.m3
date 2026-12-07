@@ -6,7 +6,7 @@ IMPORT FloatMode, MutexRep, RTHeapRep, RTThread, Thread;
 IMPORT RT0, RTLinker;
 IMPORT RTError;
 IMPORT RTSync;
-IMPORT M3toC;
+IMPORT M3toC, Uexec;
 FROM   Ctypes   IMPORT int;
 FROM   Cstddef  IMPORT size_t;
 FROM   Compiler IMPORT ThisFile, ThisLine;
@@ -1007,10 +1007,12 @@ PROCEDURE EnableSwitching () =
   END EnableSwitching;
 
 (*-------------------------------------------------------- SchedulerPosix ---*)
-<*NOWARN*>PROCEDURE WaitProcess(pid: int; VAR status: int): int =
+PROCEDURE WaitProcess(pid: int; VAR status: int): int =
+(* waitpid in unix/WASI/WasixProc.c: it joins the child through WASIX (proc_join) inside a
+   safe region, keeps its own table of children, and never fails with EINTR.  "status" is in
+   the POSIX encoding that Uexec.RepackStatus expects (register 93). *)
   BEGIN
-    status := 1;
-    RETURN (-1);
+    RETURN Uexec.waitpid(pid, ADR(status), 0);
   END WaitProcess;
 
 (*---------------------------------------------------------------- I/O wait ---*)

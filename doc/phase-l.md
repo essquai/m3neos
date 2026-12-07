@@ -1,6 +1,6 @@
 # Phase L and the wasm32 bring-up record (includes the WAMR/wasi-libc/wasm-ld facts at v18 lines 699-716)
 
-*Reflects plan v20, 2026-11-29. Text below is moved verbatim from dev-plan18.md (lines 646-728, 2264-2334); the last section, on the reactor and networking, is new and supersedes the WAMR direction recorded in the Stage 2 text above it.*
+*Reflects plan v21, 2026-12-06. Text below is moved verbatim from dev-plan18.md (lines 646-728, 2264-2334); the last section, on the reactor and networking, is new and supersedes the WAMR direction recorded in the Stage 2 text above it; Stage 3 (process spawn, name resolution and the clean-ups, 2026-12-06) is the last section.*
 
 <!-- v18 lines 646-728 -->
 ## wasm32 bring-up record (v16)
@@ -233,4 +233,77 @@ questions (`__wasm__` covers wasm32 and wasm64); the exact macro set is best rea
 
 ### Not done
 
-Name resolution through the WASIX `resolve` import (88); `getsockopt`/`SO_ERROR` (89); the `IntermittentRead` spin (90); the clearer error without `--net` (91); assembler flags (92); the process half (93). The reactor's diagnostics are a module variable only: no accessor for the reactor thread is exported.
+*(Items 88 to 93 were closed on 2026-12-06: see Stage 3 below.)* Name resolution through the WASIX `resolve` import (88); `getsockopt`/`SO_ERROR` (89); the `IntermittentRead` spin (90); the clearer error without `--net` (91); assembler flags (92); the process half (93). The reactor's diagnostics are a module variable only: no accessor for the reactor thread is exported.
+
+
+---
+
+## Stage 3: process spawn, name resolution and the clean-ups on wasm32 (new, checkpoint of 2026-12-06)
+
+Measured first (`ms31`), then written (`ms32`), as for the sockets. The C half of `ms32` ran in the sandbox on Wasmer 7.5.0 (Cranelift and `--llvm`, 14 modes, all passing); the Modula-3 half and the real-DNS run were done on the user's machine on 2026-12-06 (clang 22.1.2, wasi-sdk 33 sysroot at `/opt/wasi-sysroot-33.0`, Wasmer 7.5.0), and the whole suite passed there once the one test-side bug (5 in the table below, the `cat` count) was fixed.
+
+### Decisions
+
+- **Route.** WASIX `proc_spawn3`, `proc_join`, `proc_signal`, `proc_id`, `fd_dup`, `fd_pipe` and `resolve`, reached through one POSIX-named shim file, `unix/WASI/WasixProc.c`, with the socket-related additions in `WasixNet.c`. No engine change. `fork` is not provided: `proc_fork` is unsupported in plain modules (exit 79).
+- **One spawner thread.** A child lives only as long as the thread that spawned it, so every spawn is made by one dedicated thread. It is a Modula-3 thread, forked on first use, which goes `deferred` for life (`nthr_safe_begin`) and touches only untraced memory (the pattern of the reactor, principle 7). Requests and results go through `nsyn` locks and `nsyn_arch_wait32`/`wake32`, not pthreads.
+- **Weak placeholders.** `dup`, `dup2`, `waitpid` and `kill` are weak in `WasixProc.c`, and `m3core.h` declares them where it had inline `ENOSYS` stubs (item 57 in the spirit of the rule).
+- **`Process` on wasm32.** `neolib/os/POSIX/ProcessWasi.m3` exports `Process` for wasm32 only (the `m3makefile` chooses it by `TARGET`); `Wait`, `Exit` and the rest stay in `ProcessPosixCommon`. x86_64 keeps `ProcessPosix`. `WThread.WaitProcess` calls the real `waitpid` (replacing the stub of register 75).
+- **Shared-file changes, each a named decision under the frozen-baseline principle:** `FilePosix.m3` (item 90: an `Error` from `IOWait` now raises `EBADF` instead of being retried; shared with x86_64) and `RTProcess.m3` (item 53: `Exit` flushes `RTIO` after the exitors; shared with x86_64). Both are small: one makes a failure visible instead of an endless retry, the other stops a program's last output from being lost.
+- **Build.** `etc/wasm32` defines `WASI_AS_FLAGS` and overrides `compile_c` (before `include("Unix.common")`; `Unix.common` guards its own definition with `if not defined("compile_c")`), so `.s` files get assembler flags only (item 92). The override copies the rest of Unix.common's body and has to be kept in step with it.
+
+### What a child is (and is not)
+
+A child is another wasm instance inside the same Wasmer OS process, with about one host thread of its own. Evidence: one OS process and no child OS processes, and the process's thread count going from 8 to 12 with three children. It has its own linear memory and wasm-level fault isolation, but no OS-level isolation and no separate address space. It gets exactly the parent's capabilities (network, mounts, preopens, descriptors) and cannot reach native binaries or paths outside the parent's own view. It cannot have more authority than the parent. The shim cannot currently give it less: the preopens always pass through (see "Not done"). The user's observation that a child's own `getcwd` says `/` fits this: `OP_CHDIR` sets the host-side working directory, but a wasi-libc child keeps its own idea of its cwd.
+
+### Measured on Wasmer 7.5.0 (`ms31`, `test/src/n0/ms31`)
+
+- `proc_spawn3` reports every start failure as `NOEXEC` (45); the shim therefore checks the program with `stat` first and maps the result itself (`ENOENT`, `ENOTDIR`, `EACCES` for a directory).
+- Children inherit every descriptor and every preopen. The shim closes all other open, non-preopen descriptors in the child (`OP_CLOSE`, scanned up to 4095), and sets fds 0 to 2 with `OP_DUP2`.
+- `proc_join` with "any" ignores the nonblocking flag; a join of a non-child returns OK with nothing; a repeated join does not reap. Hence `waitpid` on one pid blocks in a safe region and loses the race with `ECHILD`, and `waitpid(-1)` polls the shim's own child table with a back-off from 1 to 20 ms.
+- Exit codes above 79 come back as 79. A killed child reports a normal exit with code 27, so a child the shim itself killed with 9 or 2 is returned to the caller as signalled.
+- Only `KILL` (9) and `INT` (2) end a child. `TERM` is ignored, and a child blocked in `read()` survives every signal until EOF.
+- An explicit empty environment is indistinguishable from "inherit" (both count 0); the shim passes `M3WX_EMPTY_ENV=1` as a marker for an empty environment.
+- `OP_CHDIR` validates the path and sets the host-side working directory; the child's `getcwd` still says `/`.
+- `fd_dup` copies the descriptor; the shim also copies `O_NONBLOCK` and its own socket state. `fd_renumber` leaves its source open on 7.5.0, so `dup2` is a dup followed by a renumber, closing the temporary if it is still open.
+- `resolve` needs `--net`, reports every failure as `IO`, and accepts `inet_aton` shorthand (`1.2.3` is `1.2.0.3`). Without `--net`: `sock_open` works, `bind` gives 58, `listen` gives `INVAL`, `connect` gives `IO`.
+- `LAST_ERROR` through `sock_get_opt_size` behaves like `SO_ERROR`: it is cleared when read.
+
+### The parts
+
+| Part | Where | What it does |
+|---|---|---|
+| `WasixProc.c` | `pkg/neocore/.../unix/WASI` | `dup`, `dup2`, `waitpid`, `kill`, the child table (a `nsyn` lock and a list with `killedBy`), the spawner (`m3wx_spawner_claim`, `m3wx_spawner_loop`) and `m3wx_spawn` (stat check, fd operations, environment marker, error mapping). `-DM3WX_STANDALONE` starts a pthread spawner for C harnesses |
+| `WasixProc.i3` | same | `Spawn`, `SpawnerClaim`, `SpawnerLoop` as externals |
+| `WasixNet.c` | same | `resolve_all` (dotted quad and `localhost` locally; otherwise the `resolve` import in a safe region; IPv4 entries only; up to 8) behind `gethostbyname` and `getaddrinfo`; `getsockopt` (`SO_ERROR` through the recorded failure and then `LAST_ERROR`, `SO_TYPE`, `SO_REUSEADDR`, `SO_REUSEPORT`, `SO_KEEPALIVE`, `SO_BROADCAST`, `TCP_NODELAY`, else `ENOPROTOOPT`); `net_fail` maps 58 to `ENETDOWN` and prints one hint line to stderr |
+| `m3core.h`, `m3makefile` | same | prototypes in place of the `ENOSYS` stubs; `SO_TYPE` and `SO_ERROR` fallbacks; `WasixProc` registered |
+| `ProcessWasi.m3` | `pkg/neolib/src/os/POSIX` | `Process.Create` on wasm32: path made absolute, argument and environment arrays, descriptors from `File.T`, spawner thread started on first use, errno raised as `OSError` |
+| `WThread.m3` | `pkg/neocore/.../WTHREAD` | `WaitProcess` calls `Uexec.waitpid` |
+| `etc/wasm32` | `etc` | `WASI_AS_FLAGS` and the `compile_c` override |
+
+### Tests
+
+| Test | What it covers | Result |
+|---|---|---|
+| `ms31` (C probes, `test/src/n0/ms31`) | The measurements above | the evidence for the design |
+| `ms32` C half (`wp1.sh`, 14 modes: dup, spawn, errors, stdio, fds, wait, kill, thread, many, status, wd, resolve, sockerr, nonet) | The real shim compiled into a wasm32 program, each mode in its own process under a hard kill | 14 of 14 on Cranelift and on `--llvm` (sandbox); on the user's machine `resolve` with real names passes: `example.com` gave two addresses, `dns.google` gave 8.8.8.8 and 8.8.4.4 |
+| `ms32` Modula-3 half (`src/Main.m3`) | Exit status, output pipe, arguments with an embedded space, `cat` through stdin and stdout pipes (64 lines), a missing program raising `OSError.E` (errno 44), four threads of five children each, 98 collections during a blocking `Wait` | all nine checks pass; the run ends with `mainMS32 END`; failures end with `mainMS32 FAILED (n)` and exit status 1 |
+
+### What went wrong on the way
+
+| # | Symptom | Cause | Fix |
+|---|---|---|---|
+| 1 | `SO_ERROR` undeclared in `WasixNet.c` | the sysroot lacks the constant | fallback defines in the file and in `m3core.h` |
+| 2 | the `dup` test saw half a message | the host delivers two writes as separate reads | the test reads until EOF |
+| 3 | `kill(getpid(), 0)` failed | wasi-libc's `getpid` is a constant | `kill` maps the emulated pid to `proc_id` |
+| 4 | the Modula-3 run showed six failures with `OSError.E` | `wp1c.wasm` is built by `wp1.sh` and was not in the archive; the user's own `wp1.sh` run had no sysroot, so clang read host glibc headers | `wp1.sh` defaults to `/opt/wasi-sysroot-33.0`, has a `child` mode, and `Main.m3` checks the child exists and prints the error atoms |
+| 5 | `cat` counted 7616 bytes, the test expected 8192 | the test's line is 119 bytes, not 128 (a test bug; the shim was right) | the expected count is computed from the string |
+| 6 | the test ended in an assertion with a stack dump | harsh failure path | `Process.Exit (1)` after `mainMS32 FAILED (n)` |
+
+### Not done (carried forward)
+
+- **IPv6.** Name resolution returns IPv4 entries only; a host with only AAAA records gives `EAI_NONAME`. The socket path is IPv4-only (`wx_ip_t`).
+- **A working directory for a child.** `OP_CHDIR` sets the host-side directory but a wasi-libc child must `chdir` itself. A convention (an environment variable or an argument read by the child's start-up) would close it.
+- **Least-privilege spawn.** A child always gets every preopen of its parent. `Process.Create` could be given a way to hand a child fewer.
+- **`PATH` search.** `GetPathToExec` cannot search `PATH` on wasm32 (WASI has no permission bits), so a program must be named with a `/`.
+- **Signals.** Only `KILL` and `INT` end a child; there is no `TERM` semantics.
+- **x86_64 coverage of the two shared changes** (`FilePosix.m3`, item 90; `RTProcess.m3`, item 53): `ms32` runs on wasm32 only, so nothing here has exercised them on x86_64.

@@ -23,7 +23,12 @@ implementation("OSConfigPosix")
 
 module("ProcessPosixCommon")
 
-implementation("ProcessPosix")
+% wasm32 has no fork: ProcessWasi spawns through WASIX (neocore unix/WASI/WasixProc.c)
+if equal (TARGET, "wasm32")
+  implementation("ProcessWasi")
+else
+  implementation("ProcessPosix")
+end
 
 c_source("FilePosixC")
 interface("FilePosixC")

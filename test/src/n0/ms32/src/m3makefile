@@ -1,0 +1,5 @@
+import ("neocore")
+import ("neolib")
+implementation ("Main")
+build_standalone()
+program ("ms32")

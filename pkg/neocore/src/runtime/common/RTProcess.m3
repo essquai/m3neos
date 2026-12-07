@@ -44,6 +44,7 @@ PROCEDURE InvokeExitors () =
 PROCEDURE Exit (n: INTEGER) =
   BEGIN
     InvokeExitors ();
+    RTIO.Flush ();
     RTOS.Exit (n);
   END Exit;
 
