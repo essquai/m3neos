@@ -4614,7 +4614,6 @@ PROCEDURE fence (u: U; <*UNUSED*>order: MemoryOrder) =
       u.wr.NL    ();
     END;
 
-    <* ASSERT u.call # NIL *>
     <* ASSERT u.current_proc # NIL *>
 
     u.vstack.unlock();

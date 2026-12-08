@@ -1,4 +1,4 @@
-neosys base core front headless min unicode
+neocore base core front headless min unicode
 m3mod base core headless
 neolib base core front headless min unicode
 neoset base core front headless
