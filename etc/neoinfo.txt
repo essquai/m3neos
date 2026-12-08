@@ -9,6 +9,7 @@ neoutils core front headless
 unittest core headless
 m3ir base core front headless unicode
 m3objfile core front headless unicode
+m3x86 core front headless unicode
 m3link core front headless unicode
 m3C core front headless unicode
 m3cggen base core front headless

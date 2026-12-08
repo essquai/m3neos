@@ -9,6 +9,8 @@ target_link_libraries(m3neos PRIVATE
    m3fe
    m3link
    m3make
+   m3objfile
+   m3x86
    neoset
    neoutils
 )
