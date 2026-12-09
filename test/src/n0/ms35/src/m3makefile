@@ -1,0 +1,8 @@
+interface ("Boot")
+interface ("Main")
+interface ("Integer")
+generic_interface ("Atomic")
+build_generic_intf ("AtomicInteger", "Atomic", ["Integer"], VISIBLE)
+module ("RTHooks")
+implementation ("Hello")
+Library ("hello")

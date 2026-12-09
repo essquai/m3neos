@@ -4410,9 +4410,18 @@ PROCEDURE Cmt (u: U;  text: TEXT;  VAR width: INTEGER) =
 
 (*--------------------------------------------------------------- atomics ---*)
 
-PROCEDURE store_ordered (x: U; type_multiple_of_32: ZType; type: MType; <*UNUSED*>order: MemoryOrder) =
+(* The memory orders for which a store is a plain mov on x86. *)
+CONST PlainStoreOrders = SET OF MemoryOrder { MemoryOrder.Relaxed, MemoryOrder.Release };
+
+PROCEDURE store_ordered (x: U; type_multiple_of_32: ZType; type: MType; order: MemoryOrder) =
 (* Mem [s1.A].u := s0.type;
-   pop (2) *)
+   pop (2)
+
+   x86 (TSO) does not reorder a store with earlier loads or stores, so a plain mov is a correct
+   relaxed or release store.  A seq_cst store must not be passed by a later load: it is an xchg
+   with memory, which is a full barrier and one locked operation.  (An acquire or acq_rel store is
+   not a C11 order; it is given the strongest lowering.)  The 64-bit store below is a locked
+   cmpxchg8b loop for every order. *)
   VAR retry: Label;
   BEGIN
     IF x.debug THEN
@@ -4455,19 +4464,38 @@ PROCEDURE store_ordered (x: U; type_multiple_of_32: ZType; type: MType; <*UNUSED
       RETURN;
     END;
 
-    x.fence(MemoryOrder.Sequential);
     x.vstack.unlock();
-    WITH stack0 = x.vstack.pos(0, "store_ordered"),
-         stack1 = x.vstack.pos(1, "store_ordered") DO
-      x.vstack.find(stack0, Force.any);
-      x.vstack.find(stack1, Force.mem);
-      x.vstack.dostoreind(0, type);
+    IF order IN PlainStoreOrders THEN
+      WITH stack0 = x.vstack.pos(0, "store_ordered"),
+           stack1 = x.vstack.pos(1, "store_ordered") DO
+        x.vstack.find(stack0, Force.any);
+        x.vstack.find(stack1, Force.mem);
+        x.vstack.dostoreind(0, type);
+      END;
+    ELSE
+      (* xchg [address], value: the old value is not wanted *)
+      WITH newValue       = x.vstack.pos(0, "store_ordered"),
+           atomicVariable = x.vstack.pos(1, "store_ordered") DO
+        IF CG_Bytes[type] = 1 THEN
+          (* only ECX, EDX and EBX have a byte form *)
+          x.vstack.find(newValue, Force.regset, RegSet{ECX, EDX, EBX});
+        ELSE
+          x.vstack.find(newValue, Force.anyreg);
+        END;
+        x.vstack.find(atomicVariable, Force.anyreg);
+        x.cg.lock_exchange(x.vstack.op(atomicVariable), x.vstack.op(newValue), type);
+        x.vstack.discard(2);
+      END;
     END;
-    x.fence(MemoryOrder.Sequential);
   END store_ordered;
 
 PROCEDURE load_ordered (x: U; type: MType; type_multiple_of_32: ZType; <*UNUSED*>order: MemoryOrder) =
-(* s0.type_multiple_of_32 := Mem [s0.A].type  *)
+(* s0.type_multiple_of_32 := Mem [s0.A].type
+
+   x86 does not reorder a load with later loads or stores: a plain mov is a correct load for every
+   order, acquire and seq_cst included (a seq_cst load needs nothing as long as every seq_cst store
+   is an xchg or followed by a full barrier, as above).  The 64-bit load below is a locked
+   cmpxchg8b for every order. *)
   BEGIN
     IF x.debug THEN
       x.wr.Cmd   ("load_ordered");
@@ -4491,9 +4519,7 @@ PROCEDURE load_ordered (x: U; type: MType; type_multiple_of_32: ZType; <*UNUSED*
     END;
 
     x.vstack.unlock();
-    x.fence(MemoryOrder.Sequential);
     x.load_indirect(0, type, type_multiple_of_32);
-    x.fence(MemoryOrder.Sequential);
   END load_ordered;
 
 PROCEDURE exchange (u: U; type: MType; type_multiple_of_32: ZType; <*UNUSED*>order: MemoryOrder) =
@@ -4562,6 +4588,47 @@ PROCEDURE compare_exchange_helper (x: U; type: Type) =
 
   END compare_exchange_helper;
 
+PROCEDURE compare_exchange_addr (x: U; type: MType) =
+(* The 8, 16 and 32-bit compare_exchange, with the contract the front end really follows
+   (CompareSwap.mg: CompileAddress of the variable, CompileLValue of "expected", then the
+   desired value): on entry
+     s2 is the address of the atomic variable,
+     s1 is the ADDRESS of "expected" (not its value),
+     s0 is the desired value.
+   Compare "expected" with the variable; if they are equal the variable gets the desired
+   value; if not, "expected" gets the variable's current value.  Leaves ZF set on success;
+   pops 3.  (The 64-bit form still goes through compare_exchange_helper, where load_ordered
+   and exchange pass a compare VALUE.)
+
+       mov  eax, [expectedAddr]
+       lock cmpxchg [atomicVariable], newValue    ; success: ZF=1, eax unchanged
+                                                  ; failure: ZF=0, eax := [atomicVariable]
+       mov  [expectedAddr], eax                   ; writes back the same value on success
+
+   The write-back is unconditional (mov does not touch ZF), so there is no branch.  A byte
+   operand needs a byte-addressable register, so the desired value is kept in ECX, EDX or EBX. *)
+  BEGIN
+    x.vstack.unlock();
+    x.vstack.pushnew(type, Force.regset, RegSet{EAX}); (* the compared value, then the old value *)
+
+    WITH oldValue       = x.vstack.pos(0, "compare_exchange"),
+         newValue       = x.vstack.pos(1, "compare_exchange"),
+         expectedAddr   = x.vstack.pos(2, "compare_exchange"),
+         atomicVariable = x.vstack.pos(3, "compare_exchange") DO
+      IF CG_Bytes[type] < 4 THEN
+        x.vstack.find(newValue, Force.regset, RegSet{ECX, EDX, EBX});
+      ELSE
+        x.vstack.find(newValue, Force.anyreg);
+      END;
+      x.vstack.find(expectedAddr, Force.anyreg);
+      x.vstack.find(atomicVariable, Force.anyreg);
+      x.cg.load_ind(EAX, x.vstack.op(expectedAddr), 0, type);
+      x.cg.lock_compare_exchange(x.vstack.op(atomicVariable), x.vstack.op(newValue), type);
+      x.cg.store_ind(x.vstack.op(oldValue), x.vstack.op(expectedAddr), 0, type);
+      x.vstack.discard(4);
+    END;
+  END compare_exchange_addr;
+
 PROCEDURE compare_exchange (x: U; type: MType; type_multiple_of_32: ZType; result_type: IType;
                             <*UNUSED*>success, failure: MemoryOrder) =
 (* original := Mem[s2.A].type;
@@ -4591,7 +4658,11 @@ PROCEDURE compare_exchange (x: U; type: MType; type_multiple_of_32: ZType; resul
     <* ASSERT CG_Bytes[type_multiple_of_32] >= CG_Bytes[type] *>
     <* ASSERT CG_Bytes[result_type] = 4 *>
 
-    compare_exchange_helper(x, type);
+    IF TypeIs64(type) THEN
+      compare_exchange_helper(x, type);
+    ELSE
+      compare_exchange_addr(x, type);
+    END;
 
     (* Get the zero flag into a register. Is there a better way? *)
 
@@ -4604,9 +4675,12 @@ PROCEDURE compare_exchange (x: U; type: MType; type_multiple_of_32: ZType; resul
 
   END compare_exchange;
 
-PROCEDURE fence (u: U; <*UNUSED*>order: MemoryOrder) =
+PROCEDURE fence (u: U; order: MemoryOrder) =
 (*
- * Exchanging any memory with any register is a serializing instruction.
+ * x86 (TSO) needs a barrier only for a seq_cst fence, which has to order an earlier store with a
+ * later load: Exchanging any memory with any register is a serializing instruction (and does not
+ * need SSE2, as mfence does).  A relaxed, release, acquire or acq_rel fence emits no instruction;
+ * m3x86 keeps the operations in program order, so nothing moves across it.
  *)
   BEGIN
     IF u.debug THEN
@@ -4618,6 +4692,8 @@ PROCEDURE fence (u: U; <*UNUSED*>order: MemoryOrder) =
 
     u.vstack.unlock();
 
+    IF order # MemoryOrder.Sequential THEN RETURN END;
+
     IF u.current_proc.fenceVar = NIL THEN
       u.current_proc.fenceVar := get_temp_var(u, Type.Word32, 4, 4);
     END;
@@ -4627,7 +4703,11 @@ PROCEDURE fence (u: U; <*UNUSED*>order: MemoryOrder) =
     u.vstack.discard(1);
   END fence;
 
-CONST AtomicOpToOp = ARRAY AtomicOp OF Op { Op.oXADD, Op.oXADD, Op.oOR, Op.oAND, Op.oXOR };
+(* The two-operand instruction the compare-exchange loop uses to compute the new value.
+   (Add and Sub are oADD and oSUB.  The 32-bit forms do not come through here: they are
+   a single lock xadd, below.  oXADD has neither an immediate form nor a register form,
+   so it cannot be given to binOp.) *)
+CONST AtomicOpToOp = ARRAY AtomicOp OF Op { Op.oADD, Op.oSUB, Op.oOR, Op.oAND, Op.oXOR };
 CONST AtomicOpName = ARRAY AtomicOp OF TEXT { "add", "sub", "or", "and", "xor" };
 CONST AtomicAddSub = SET OF AtomicOp { AtomicOp.Add, AtomicOp.Sub };
 
@@ -4644,8 +4724,9 @@ Generally we use interlocked compare exchange loop.
 Some operations can be done better though.
 *)
   VAR retry: Label;
+      reg: Regno;
       is64 := TypeIs64(type);
-      addSub := (NOT is64) AND atomic_op IN AtomicAddSub;
+      xadd := (NOT is64) AND (CG_Bytes[type] = 4) AND atomic_op IN AtomicAddSub;
   BEGIN
     IF x.debug THEN
       x.wr.Cmd   ("fetch_and_op");
@@ -4659,10 +4740,29 @@ Some operations can be done better though.
 
     x.vstack.unlock();
 
-    IF addSub THEN
-      x.vstack.pushnew(type, Force.anyreg); (* any? *)
-      x.vstack.pushnew(type, Force.anyreg); (* any? *)
-    ELSIF is64 THEN
+    IF xadd THEN
+      (* 32-bit add and subtract are one instruction:
+           lock xadd [atomicVariable], reg      reg := the old value
+         and Sub negates the operand first (a constant operand is negated here at compile
+         time).  The result takes the place of the operand's register, as in "exchange".
+         Done before the registers are found: doneg unlocks the value stack. *)
+      IF atomic_op = AtomicOp.Sub THEN
+        x.vstack.doneg();
+      END;
+      WITH operand        = x.vstack.pos(0, "fetch_and_op"),
+           atomicVariable = x.vstack.pos(1, "fetch_and_op") DO
+        x.vstack.find(operand, Force.anyreg);
+        x.vstack.find(atomicVariable, Force.anyreg);
+        reg := x.vstack.op(operand).reg[0];
+        x.cg.lock_xadd(x.vstack.op(atomicVariable), x.vstack.op(operand), type);
+        x.vstack.discard(2);
+        x.vstack.unlock();
+        x.vstack.pushnew(type, Force.regset, RegSet{reg});
+      END;
+      RETURN;
+    END;
+
+    IF is64 THEN
       x.vstack.pushnew(type, Force.regset, RegSet{EDX, EAX});
       x.vstack.pushnew(type, Force.regset, RegSet{ECX, EBX});
       x.proc_reguse[EBX] := TRUE;
@@ -4693,26 +4793,16 @@ retry:
       (* x.vstack.find(atomicVariable, Force.any); bug *)
       x.vstack.find(atomicVariable, Force.anyreg);
       
-      IF addSub THEN
-        IF atomic_op = AtomicOp.Sub THEN
-          x.vstack.doneg(operand);
-        END;
-        x.cg.write_lock_prefix();
-        x.cg.binOp(AtomicOpToOp[atomic_op], x.vstack.op(newValue), x.vstack.op(operand));
-        x.vstack.doneg(operand);
-        x.cg.binOp(AtomicOpToOp[atomic_op], x.vstack.op(oldValue), x.vstack.op(operand));
-      ELSE
-        x.cg.load_ind(EAX, x.vstack.op(atomicVariable), 0, type);
-        IF is64 THEN
-          x.cg.load_ind(EDX, x.vstack.op(atomicVariable), 4, type);
-        END;
-        retry := x.next_label();
-        x.cg.set_label(retry);
-        x.cg.movOp(x.vstack.op(newValue), x.vstack.op(oldValue));
-        x.cg.binOp(AtomicOpToOp[atomic_op], x.vstack.op(newValue), x.vstack.op(operand));
-        x.cg.lock_compare_exchange(x.vstack.op(atomicVariable), x.vstack.op(newValue), type);
-        x.cg.brOp(Cond.NE, retry);
+      x.cg.load_ind(EAX, x.vstack.op(atomicVariable), 0, type);
+      IF is64 THEN
+        x.cg.load_ind(EDX, x.vstack.op(atomicVariable), 4, type);
       END;
+      retry := x.next_label();
+      x.cg.set_label(retry);
+      x.cg.movOp(x.vstack.op(newValue), x.vstack.op(oldValue));
+      x.cg.binOp(AtomicOpToOp[atomic_op], x.vstack.op(newValue), x.vstack.op(operand));
+      x.cg.lock_compare_exchange(x.vstack.op(atomicVariable), x.vstack.op(newValue), type);
+      x.cg.brOp(Cond.NE, retry);
       x.vstack.newdest(x.vstack.op(atomicVariable)); (* Is this needed? Probably. *)
       x.vstack.newdest(x.vstack.op(operand));        (* Is this needed? *)
       x.vstack.newdest(x.vstack.op(newValue));       (* Is this needed? *)

@@ -59,6 +59,7 @@ TYPE Public = OBJECT
         CBWOp ();
         lock_exchange (READONLY dest, src: Operand; type: Type);
         lock_compare_exchange (READONLY dest, src: Operand; type: Type);
+        lock_xadd (READONLY dest, src: Operand; type: Type);
         write_lock_prefix ();
         pushOp (READONLY src: Operand);
         popOp (READONLY dest: Operand);

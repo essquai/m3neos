@@ -1,0 +1,1170 @@
+== StRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov dword ptr [ebp-0x4],esi
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov esi,dword ptr [ebp-0x4]
+     mov dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== StRel  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov dword ptr [ebp-0x4],esi
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov esi,dword ptr [ebp-0x4]
+     mov dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== StSeq  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdSeq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== SwRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== SwRel  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== SwAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== SwAcR  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== SwSeq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsSeqSeq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsAcRAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsAcqRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsRelRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsRlxRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiRlx  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     xor ebx,ebx
+     inc ebx
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FdRlx  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     or ebx,0xffffffff
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FoRlx  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     or ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 4cb <hello__forlx+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FaRlx  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     and ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 4f6 <hello__farlx+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FxRlx  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     xor ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 521 <hello__fxrlx+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiAcR  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     xor ebx,ebx
+     inc ebx
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FdAcR  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     or ebx,0xffffffff
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FoAcR  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     or ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 592 <hello__foacr+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FaAcR  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     and ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 5bd <hello__faacr+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FxAcR  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     xor ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 5e8 <hello__fxacr+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiSeq  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     xor ebx,ebx
+     inc ebx
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FdSeq  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     or ebx,0xffffffff
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FoSeq  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     or ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 659 <hello__foseq+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FaSeq  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     and ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 684 <hello__faseq+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FxSeq  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov eax,dword ptr [esi]
+     mov ebx,eax
+     xor ebx,dword ptr ds:0x3c  ;MM_Hello
+     lock cmpxchg dword ptr [esi],ebx
+     jne 6af <hello__fxseq+0x14>
+     mov ds:0x40,eax  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FnRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     nop
+     nop
+     nop
+     leave
+     ret
+== FnRel  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     nop
+     nop
+     nop
+     leave
+     ret
+== FnAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     nop
+     nop
+     nop
+     leave
+     ret
+== FnAcR  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     nop
+     nop
+     nop
+     leave
+     ret
+== FnSeq  PASS  full barrier
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     nop
+     nop
+     xchg dword ptr [ebp-0x4],ebx
+     pop ebx
+     leave
+     ret
+== FiN  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [ebp+0x8]
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FdN  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [ebp+0x8]
+     neg ebx
+     mov edx,ebx
+     lock xadd dword ptr [esi],edx
+     mov dword ptr ds:0x40,edx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiGl  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     xor ebx,ebx
+     inc ebx
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsGl  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== StGl  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdGl  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiLc  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     nop
+     mov dword ptr [ebp-0x4],0x29
+     lea esi,[ebp-0x4]
+     xor ebx,ebx
+     inc ebx
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     mov edx,dword ptr [ebp-0x4]
+     mov dword ptr ds:0x3c,edx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsLc  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x8
+     push ebx
+     push esi
+     push edi
+     mov dword ptr [ebp-0x4],0x5
+     mov dword ptr ds:0x44,0x5  ;MM_Hello
+     lea esi,[ebp-0x4]
+     lea edi,ds:0x44  ;MM_Hello
+     push 0x9
+     pop ebx
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x8]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x8]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     mov esi,dword ptr [ebp-0x4]
+     mov dword ptr ds:0x3c,esi  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== StLc  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     nop
+     mov dword ptr [ebp-0x4],0x0
+     lea esi,[ebp-0x4]
+     push 0x4d
+     pop ebx
+     xchg dword ptr [esi],ebx
+     mov edx,dword ptr [ebp-0x4]
+     mov dword ptr ds:0x3c,edx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdLc  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     nop
+     mov dword ptr [ebp-0x4],0x58
+     lea esi,[ebp-0x4]
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiPm  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     xor ebx,ebx
+     inc ebx
+     mov esi,dword ptr [ebp+0x8]
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsPm  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov edi,dword ptr [ebp+0x8]
+     mov eax,dword ptr [esi]
+     lock cmpxchg dword ptr [edi],ebx
+     mov dword ptr [esi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== StPm  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov esi,dword ptr [ebp+0x8]
+     xchg dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdPm  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     mov esi,dword ptr [ebp+0x8]
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiFd  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x54  ;MM_Hello
+     xor ebx,ebx
+     inc ebx
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsFd  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x54  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== StFd  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x54  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdFd  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x54  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiIx  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x8
+     push ebx
+     push esi
+     nop
+     mov ebx,dword ptr ds:0x6c  ;MM_Hello
+     cmp ebx,0x3
+     jbe a02 <hello__fiix+0x21>
+     mov eax,0x1442
+     call 3518 <mm_hello_crash>
+     mov dword ptr [ebp-0x4],ebx
+     lea esi,ds:0x5c  ;MM_Hello
+     shl ebx,0x2
+     add esi,ebx
+     mov dword ptr [ebp-0x8],esi
+     xor ebx,ebx
+     inc ebx
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsIx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0xc
+     push ebx
+     push esi
+     push edi
+     mov ebx,dword ptr ds:0x6c  ;MM_Hello
+     cmp ebx,0x3
+     jbe a45 <hello__csix+0x21>
+     mov eax,0x1462
+     call 3518 <mm_hello_crash>
+     mov dword ptr [ebp-0x4],ebx
+     lea esi,ds:0x5c  ;MM_Hello
+     shl ebx,0x2
+     add esi,ebx
+     mov dword ptr [ebp-0x8],esi
+     lea edi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0xc]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0xc]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== StIx  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x8
+     push ebx
+     push esi
+     nop
+     mov ebx,dword ptr ds:0x6c  ;MM_Hello
+     cmp ebx,0x3
+     jbe a9f <hello__stix+0x21>
+     mov eax,0x1482
+     call 3518 <mm_hello_crash>
+     mov dword ptr [ebp-0x4],ebx
+     lea esi,ds:0x5c  ;MM_Hello
+     shl ebx,0x2
+     add esi,ebx
+     mov dword ptr [ebp-0x8],esi
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdIx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x8
+     push ebx
+     push esi
+     nop
+     mov ebx,dword ptr ds:0x6c  ;MM_Hello
+     cmp ebx,0x3
+     jbe add <hello__ldix+0x21>
+     mov eax,0x14a2
+     call 3518 <mm_hello_crash>
+     mov dword ptr [ebp-0x4],ebx
+     lea esi,ds:0x5c  ;MM_Hello
+     shl ebx,0x2
+     add esi,ebx
+     mov dword ptr [ebp-0x8],esi
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== FiPt  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     xor ebx,ebx
+     inc ebx
+     mov esi,dword ptr ds:0xa4  ;MM_Hello
+     lock xadd dword ptr [esi],ebx
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== CsPt  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     lea esi,ds:0x44  ;MM_Hello
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov edi,dword ptr ds:0xa4  ;MM_Hello
+     mov eax,dword ptr [esi]
+     lock cmpxchg dword ptr [edi],ebx
+     mov dword ptr [esi],eax
+     sete byte ptr [ebp-0x4]
+     xor edx,edx
+     mov dl,byte ptr [ebp-0x4]
+     mov byte ptr ds:0x48,dl  ;MM_Hello
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== StPt  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     mov ebx,dword ptr ds:0x3c  ;MM_Hello
+     mov esi,dword ptr ds:0xa4  ;MM_Hello
+     xchg dword ptr [esi],ebx
+     pop esi
+     pop ebx
+     leave
+     ret
+== LdPt  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     mov esi,dword ptr ds:0xa4  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== MpProd  PASS  data store precedes release store
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     nop
+     push esi
+     nop
+     mov dword ptr ds:0x4c,0x2a  ;MM_Hello
+     lea esi,ds:0x34  ;MM_Hello
+     mov dword ptr [ebp-0x4],esi
+     mov esi,dword ptr [ebp-0x4]
+     mov dword ptr [esi],0x1
+     pop esi
+     leave
+     ret
+== MpCons  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     cmp ebx,0x1
+     jne bec <hello__mpcons+0x2e>
+     mov ebx,dword ptr ds:0x4c  ;MM_Hello
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     jmp bf6 <hello__mpcons+0x38>
+     mov dword ptr ds:0x40,0xffffffff  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== SpinAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x0
+     push ebx
+     push esi
+     nop
+     jmp c0b <hello__spinacq+0x11>
+     lea esi,ds:0x34  ;MM_Hello
+     mov ebx,dword ptr [esi]
+     cmp ebx,0x0
+     je c0b <hello__spinacq+0x11>
+     mov ebx,dword ptr ds:0x4c  ;MM_Hello
+     mov dword ptr ds:0x40,ebx  ;MM_Hello
+     pop esi
+     pop ebx
+     leave
+     ret
+== TryLock  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x8
+     push ebx
+     push esi
+     push edi
+     mov dword ptr ds:0x44,0x0  ;MM_Hello
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     xor ebx,ebx
+     inc ebx
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x8]
+     xor eax,eax
+     mov al,byte ptr [ebp-0x8]
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== Lock  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     push edi
+     mov dword ptr ds:0x44,0x0  ;MM_Hello
+     lea esi,ds:0x34  ;MM_Hello
+     lea edi,ds:0x44  ;MM_Hello
+     xor ebx,ebx
+     inc ebx
+     mov eax,dword ptr [edi]
+     lock cmpxchg dword ptr [esi],ebx
+     mov dword ptr [edi],eax
+     sete byte ptr [ebp-0x4]
+     cmp byte ptr [ebp-0x4],0x0
+     je ca3 <hello__lock+0x40>
+     jmp ca5 <hello__lock+0x42>
+     jmp c6f <hello__lock+0xc>
+     pop edi
+     pop esi
+     pop ebx
+     leave
+     ret
+== Unlock  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x4
+     push ebx
+     push esi
+     nop
+     mov ebx,dword ptr ds:0x4c  ;MM_Hello
+     add ebx,0x1
+     mov dword ptr ds:0x4c,ebx  ;MM_Hello
+     lea esi,ds:0x34  ;MM_Hello
+     mov dword ptr [ebp-0x4],esi
+     mov esi,dword ptr [ebp-0x4]
+     mov dword ptr [esi],0x0
+     pop esi
+     pop ebx
+     leave
+     ret

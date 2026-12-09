@@ -1,0 +1,73 @@
+ms33 atomics: Hello__*   (listing: dis33-X86.txt)
+      procedure  bar   instructions / finding
+PASS  StRlx      0     push mov sub push push nop lea mov mov mov mov pop pop leave ret 
+PASS  StRel      0     push mov sub push push nop lea mov mov mov mov pop pop leave ret 
+PASS  StSeq      1     xchg store
+PASS  LdRlx      0     push mov sub push push nop lea mov mov pop pop leave ret 
+PASS  LdAcq      0     push mov sub push push nop lea mov mov pop pop leave ret 
+PASS  LdSeq      0     push mov sub push push nop lea mov mov pop pop leave ret 
+PASS  SwRlx      1     push mov sub push push nop lea mov xchg mov pop pop leave ret 
+PASS  SwRel      1     push mov sub push push nop lea mov xchg mov pop pop leave ret 
+PASS  SwAcq      1     push mov sub push push nop lea mov xchg mov pop pop leave ret 
+PASS  SwAcR      1     push mov sub push push nop lea mov xchg mov pop pop leave ret 
+PASS  SwSeq      1     push mov sub push push nop lea mov xchg mov pop pop leave ret 
+PASS  CsSeqSeq   1     push mov sub push push push lea lea mov mov lock:cmpxchg mov se...
+PASS  CsAcRAcq   1     push mov sub push push push lea lea mov mov lock:cmpxchg mov se...
+PASS  CsAcqRlx   1     push mov sub push push push lea lea mov mov lock:cmpxchg mov se...
+PASS  CsRelRlx   1     push mov sub push push push lea lea mov mov lock:cmpxchg mov se...
+PASS  CsRlxRlx   1     push mov sub push push push lea lea mov mov lock:cmpxchg mov se...
+PASS  FiRlx      1     lock xadd
+PASS  FdRlx      1     lock xadd
+PASS  FoRlx      1     lock cmpxchg loop
+PASS  FaRlx      1     lock cmpxchg loop
+PASS  FxRlx      1     lock cmpxchg loop
+PASS  FiAcR      1     lock xadd
+PASS  FdAcR      1     lock xadd
+PASS  FoAcR      1     lock cmpxchg loop
+PASS  FaAcR      1     lock cmpxchg loop
+PASS  FxAcR      1     lock cmpxchg loop
+PASS  FiSeq      1     lock xadd
+PASS  FdSeq      1     lock xadd
+PASS  FoSeq      1     lock cmpxchg loop
+PASS  FaSeq      1     lock cmpxchg loop
+PASS  FxSeq      1     lock cmpxchg loop
+PASS  FnRlx      0     push mov sub nop nop nop leave ret 
+PASS  FnRel      0     push mov sub nop nop nop leave ret 
+PASS  FnAcq      0     push mov sub nop nop nop leave ret 
+PASS  FnAcR      0     push mov sub nop nop nop leave ret 
+PASS  FnSeq      1     full barrier
+PASS  FiN        1     lock xadd
+PASS  FdN        1     lock xadd
+PASS  FiGl       1     lock xadd
+PASS  CsGl       1     push mov sub push push push lea lea mov mov lock:cmpxchg mov se...
+PASS  StGl       1     xchg store
+PASS  LdGl       0     push mov sub push push nop lea mov mov pop pop leave ret 
+PASS  FiLc       1     lock xadd
+PASS  CsLc       1     push mov sub push push push mov mov lea lea push pop mov lock:c...
+PASS  StLc       1     xchg store
+PASS  LdLc       0     push mov sub push push nop mov lea mov mov pop pop leave ret 
+PASS  FiPm       1     lock xadd
+PASS  CsPm       1     push mov sub push push push lea mov mov mov lock:cmpxchg mov se...
+PASS  StPm       1     xchg store
+PASS  LdPm       0     push mov sub push push nop mov mov mov pop pop leave ret 
+PASS  FiFd       1     lock xadd
+PASS  CsFd       1     push mov sub push push push lea lea mov mov lock:cmpxchg mov se...
+PASS  StFd       1     xchg store
+PASS  LdFd       0     push mov sub push push nop lea mov mov pop pop leave ret 
+PASS  FiIx       1     lock xadd
+PASS  CsIx       1     push mov sub push push push mov cmp jbe mov call mov lea shl ad...
+PASS  StIx       1     xchg store
+PASS  LdIx       0     push mov sub push push nop mov cmp jbe mov call mov lea shl add...
+PASS  FiPt       1     lock xadd
+PASS  CsPt       1     push mov sub push push push lea mov mov mov lock:cmpxchg mov se...
+PASS  StPt       1     xchg store
+PASS  LdPt       0     push mov sub push push nop mov mov mov pop pop leave ret 
+PASS  MpProd     0     data store precedes release store
+PASS  MpCons     0     push mov sub push push nop lea mov cmp jne mov mov jmp mov pop ...
+PASS  SpinAcq    0     push mov sub push push nop jmp lea mov cmp je mov mov pop pop l...
+PASS  TryLock    1     push mov sub push push push mov lea lea xor inc mov lock:cmpxch...
+PASS  Lock       1     push mov sub push push push mov lea lea xor inc mov lock:cmpxch...
+PASS  Unlock     0     push mov sub push push nop mov add mov lea mov mov mov pop pop ...
+
+SUMMARY: 68 pass, 0 note, 0 FAIL, 0 missing   (of 68 procedures)
+not judged (no rule): T5 DoSt T11 CasAddStale DoFx Report T12 DoFi T9 T3 DoCs T4 DoFd DoSw DoFo Ck T7 T13 PutInt T8 T2 Set DoLd FenceLive CasAdd Ch T6 T10 DoFa T1 Get

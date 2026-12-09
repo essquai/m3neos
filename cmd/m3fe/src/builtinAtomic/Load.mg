@@ -74,8 +74,8 @@ PROCEDURE Initialize () =
                                  Compile,
                                  CallExpr.NoLValue,
                                  CallExpr.NoLValue,
-                                 CallExpr.NotBoolean,
-                                 CallExpr.NotBoolean,
+                                 CallExpr.PrepNoBranch,
+                                 CallExpr.NoBranch,
                                  CallExpr.NoValue,
                                  CallExpr.NoBounds,
                                  CallExpr.IsNever, (* writable *)

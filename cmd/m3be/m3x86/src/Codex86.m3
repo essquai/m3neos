@@ -91,6 +91,7 @@ REVEAL T = Public BRANDED "Codex86.T" OBJECT
         CBWOp := CBWOp;
         lock_exchange := lock_exchange;
         lock_compare_exchange := lock_compare_exchange;
+        lock_xadd := lock_xadd;
         write_lock_prefix := write_lock_prefix;
         pushOp := pushOp;
         popOp := popOp;
@@ -889,6 +890,32 @@ PROCEDURE lock_compare_exchange (t: T; READONLY dest, src: Operand; type: Type) 
     writecode(t, Instruction{escape := TRUE, opcode := opcode, mrm_present := TRUE, modrm := src_reg * 8 + dest_reg});
 
   END lock_compare_exchange;
+
+PROCEDURE lock_xadd (t: T; READONLY dest, src: Operand; type: Type) =
+(* lock xadd [dest], src:   tmp := [dest];  [dest] := tmp + src;  src := tmp.
+   dest is a register that holds the ADDRESS of the variable (as in lock_exchange and
+   lock_compare_exchange), src is a register.  0F C0 /r for bytes, 0F C1 /r for words
+   and doublewords.  The old value is left in src. *)
+  VAR opcode := 16_C1;
+  BEGIN
+    Mn(t, "LOCK XADD ");  MnOp(t, dest);  MnOp(t, src);
+
+    <* ASSERT dest.loc = OLoc.register *>
+    <* ASSERT src.loc = OLoc.register *>
+
+    t.write_lock_prefix();
+
+    CASE type OF
+      | Type.Int8, Type.Word8 => DEC(opcode);
+      | Type.Int16, Type.Word16 => t.obj.append(Seg.Text, 16_66, 1); (* 16 bit size prefix *)
+      | Type.Int32, Type.Word32, Type.Addr => (* nothing *)
+      ELSE
+        Err(t, "invalid type in lock_xadd");
+    END;
+
+    writecode(t, Instruction{escape := TRUE, opcode := opcode, mrm_present := TRUE,
+                             modrm := src.reg[0] * 8 + dest.reg[0]});
+  END lock_xadd;
 
 PROCEDURE lock_exchange (t: T; READONLY dest, src: Operand; type: Type) =
   VAR opcode := 16_87;

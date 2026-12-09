@@ -1,0 +1,1489 @@
+== StRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,0x34  ;.data
+     mov dword ptr [eax],edx
+     leave
+     ret
+== StRel  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,0x34  ;.data
+     mov dword ptr [eax],edx
+     leave
+     ret
+== StSeq  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,0x34  ;.data
+     xchg dword ptr [eax],edx
+     leave
+     ret
+== LdRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x34  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== LdAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x34  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== LdSeq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x34  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== SwRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,0x34  ;.data
+     xchg dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== SwRel  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,0x34  ;.data
+     xchg dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== SwAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,0x34  ;.data
+     xchg dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== SwAcR  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,0x34  ;.data
+     xchg dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== SwSeq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,0x34  ;.data
+     xchg dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== CsSeqSeq  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 597 <hello__csseqseq+0x38>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== CsAcRAcq  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 5e5 <hello__csacracq+0x38>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== CsAcqRlx  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 633 <hello__csacqrlx+0x38>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== CsRelRlx  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 681 <hello__csrelrlx+0x38>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== CsRlxRlx  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 6cf <hello__csrlxrlx+0x38>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== FiRlx  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x34  ;.data
+     mov eax,0x1
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FdRlx  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x34  ;.data
+     mov eax,0x1
+     neg eax
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FoRlx  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     or ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je 76e <hello__forlx+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FaRlx  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     and ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je 7bb <hello__farlx+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FxRlx  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     xor ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je 808 <hello__fxrlx+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FiAcR  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x34  ;.data
+     mov eax,0x1
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FdAcR  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x34  ;.data
+     mov eax,0x1
+     neg eax
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FoAcR  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     or ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je 8b9 <hello__foacr+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FaAcR  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     and ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je 906 <hello__faacr+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FxAcR  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     xor ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je 953 <hello__fxacr+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FiSeq  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x34  ;.data
+     mov eax,0x1
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FdSeq  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x34  ;.data
+     mov eax,0x1
+     neg eax
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FoSeq  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     or ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je a04 <hello__foseq+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FaSeq  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     and ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je a51 <hello__faseq+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FxSeq  PASS  lock cmpxchg loop
+     push ebp
+     mov ebp,esp
+     push esi
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0xc],0x0
+     lea eax,[ebp-0x10]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov esi,eax
+     mov edx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ebx,eax
+     mov ecx,eax
+     xor ecx,esi
+     lock cmpxchg dword ptr [edx],ecx
+     sete cl
+     test cl,cl
+     je a9e <hello__fxseq+0x25>
+     mov eax,ebx
+     mov dword ptr [ebp-0xc],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [edx],eax
+     nop
+     add esp,0x10
+     pop ebx
+     pop esi
+     pop ebp
+     ret
+== FnRlx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     nop
+     leave
+     ret
+== FnRel  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     leave
+     ret
+== FnAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     leave
+     ret
+== FnAcR  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     leave
+     ret
+== FnSeq  PASS  full barrier
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     lock or dword ptr [esp],0x0
+     leave
+     ret
+== FiN  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,dword ptr [ebp+0x8]
+     mov edx,0x34  ;.data
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FdN  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,dword ptr [ebp+0x8]
+     mov edx,0x34  ;.data
+     neg eax
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FiGl  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x34  ;.data
+     mov eax,0x1
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== CsGl  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne bdb <hello__csgl+0x38>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== StGl  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,0x34  ;.data
+     xchg dword ptr [eax],edx
+     leave
+     ret
+== LdGl  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x34  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FiLc  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     lea eax,[ebp-0x4]
+     mov dword ptr [eax],0x29
+     mov eax,0x1
+     lock xadd dword ptr [ebp-0x4],eax
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x8]
+     mov dword ptr [edx],eax
+     lea eax,[ebp-0x4]
+     mov edx,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== CsLc  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     lea eax,[ebp-0x4]
+     mov dword ptr [eax],0x5
+     mov eax,0x44  ;.data
+     mov dword ptr [eax],0x5
+     mov edx,0x44  ;.data
+     mov eax,dword ptr [edx]
+     mov ecx,0x9
+     lock cmpxchg dword ptr [ebp-0x4],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne ccc <hello__cslc+0x4a>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     lea eax,[ebp-0x4]
+     mov edx,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== StLc  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     lea eax,[ebp-0x4]
+     mov dword ptr [eax],0x0
+     mov eax,0x4d
+     xchg dword ptr [ebp-0x4],eax
+     lea eax,[ebp-0x4]
+     mov edx,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== LdLc  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     lea eax,[ebp-0x4]
+     mov dword ptr [eax],0x58
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x8]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FiPm  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,dword ptr [ebp+0x8]
+     mov edx,0x1
+     lock xadd dword ptr [eax],edx
+     mov eax,edx
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== CsPm  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,dword ptr [ebp+0x8]
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne dbb <hello__cspm+0x36>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== StPm  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,dword ptr [ebp+0x8]
+     xchg dword ptr [eax],edx
+     leave
+     ret
+== LdPm  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,dword ptr [ebp+0x8]
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FiFd  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov edx,0x54  ;.data
+     mov eax,0x1
+     lock xadd dword ptr [edx],eax
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== CsFd  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,0x54  ;.data
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne e7e <hello__csfd+0x38>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== StFd  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,0x54  ;.data
+     xchg dword ptr [eax],edx
+     leave
+     ret
+== LdFd  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x54  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FiIx  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x28
+     mov dword ptr [ebp-0xc],0x0
+     mov dword ptr [ebp-0x10],0x0
+     mov dword ptr [ebp-0x14],0x0
+     mov dword ptr [ebp-0x18],0x0
+     lea eax,[ebp-0x1c]
+     mov dword ptr [ebp-0x1c],eax
+     mov eax,0x6c  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,dword ptr [ebp-0xc]
+     test eax,eax
+     js f1d <hello__fiix+0x41>
+     mov eax,dword ptr [ebp-0xc]
+     cmp eax,0x3
+     jle f2a <hello__fiix+0x4e>
+     sub esp,0xc
+     push 0x1442
+     call 10b <hello_m_m_hello_l_11_crash>
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,dword ptr [ebp-0x10]
+     shl eax,0x2
+     add eax,0x5c
+     add eax,0x0  ;.data
+     mov dword ptr [ebp-0x14],eax
+     mov eax,dword ptr [ebp-0x14]
+     mov edx,0x1
+     lock xadd dword ptr [eax],edx
+     mov eax,edx
+     mov dword ptr [ebp-0x18],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x18]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== CsIx  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x24
+     mov dword ptr [ebp-0xc],0x0
+     mov dword ptr [ebp-0x10],0x0
+     mov dword ptr [ebp-0x14],0x0
+     mov dword ptr [ebp-0x18],0x0
+     lea eax,[ebp-0x1c]
+     mov dword ptr [ebp-0x1c],eax
+     mov eax,0x6c  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,dword ptr [ebp-0xc]
+     test eax,eax
+     js fa1 <hello__csix+0x42>
+     mov eax,dword ptr [ebp-0xc]
+     cmp eax,0x3
+     jle fae <hello__csix+0x4f>
+     sub esp,0xc
+     push 0x1462
+     call 10b <hello_m_m_hello_l_11_crash>
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,dword ptr [ebp-0x10]
+     shl eax,0x2
+     add eax,0x5c
+     add eax,0x0  ;.data
+     mov dword ptr [ebp-0x14],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov ebx,dword ptr [ebp-0x14]
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne fe7 <hello__csix+0x88>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x18],eax
+     mov edx,dword ptr [ebp-0x18]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== StIx  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x18
+     mov dword ptr [ebp-0xc],0x0
+     mov dword ptr [ebp-0x10],0x0
+     mov dword ptr [ebp-0x14],0x0
+     lea eax,[ebp-0x18]
+     mov dword ptr [ebp-0x18],eax
+     mov eax,0x6c  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,dword ptr [ebp-0xc]
+     test eax,eax
+     js 1037 <hello__stix+0x3a>
+     mov eax,dword ptr [ebp-0xc]
+     cmp eax,0x3
+     jle 1044 <hello__stix+0x47>
+     sub esp,0xc
+     push 0x1482
+     call 10b <hello_m_m_hello_l_11_crash>
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,dword ptr [ebp-0x10]
+     shl eax,0x2
+     add eax,0x5c
+     add eax,0x0  ;.data
+     mov dword ptr [ebp-0x14],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,dword ptr [ebp-0x14]
+     xchg dword ptr [eax],edx
+     leave
+     ret
+== LdIx  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x28
+     mov dword ptr [ebp-0xc],0x0
+     mov dword ptr [ebp-0x10],0x0
+     mov dword ptr [ebp-0x14],0x0
+     mov dword ptr [ebp-0x18],0x0
+     lea eax,[ebp-0x1c]
+     mov dword ptr [ebp-0x1c],eax
+     mov eax,0x6c  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,dword ptr [ebp-0xc]
+     test eax,eax
+     js 10ac <hello__ldix+0x41>
+     mov eax,dword ptr [ebp-0xc]
+     cmp eax,0x3
+     jle 10b9 <hello__ldix+0x4e>
+     sub esp,0xc
+     push 0x14a2
+     call 10b <hello_m_m_hello_l_11_crash>
+     mov eax,dword ptr [ebp-0xc]
+     mov dword ptr [ebp-0x10],eax
+     mov eax,dword ptr [ebp-0x10]
+     shl eax,0x2
+     add eax,0x5c
+     add eax,0x0  ;.data
+     mov dword ptr [ebp-0x14],eax
+     mov eax,dword ptr [ebp-0x14]
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x18],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x18]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== FiPt  PASS  lock xadd
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0xa4  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,0x1
+     lock xadd dword ptr [eax],edx
+     mov eax,edx
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== CsPt  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov ecx,eax
+     mov edx,0x44  ;.data
+     mov eax,0xa4  ;.data
+     mov ebx,dword ptr [eax]
+     mov eax,dword ptr [edx]
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 1154 <hello__cspt+0x3a>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov edx,dword ptr [ebp-0x8]
+     mov eax,0x48  ;.data
+     mov byte ptr [eax],dl
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== StPt  PASS  xchg store
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x3c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,eax
+     mov eax,0xa4  ;.data
+     mov eax,dword ptr [eax]
+     xchg dword ptr [eax],edx
+     leave
+     ret
+== LdPt  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0xa4  ;.data
+     mov eax,dword ptr [eax]
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [ebp-0x4]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== MpProd  PASS  data store precedes release store
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x4c  ;.data
+     mov dword ptr [eax],0x2a
+     mov eax,0x34  ;.data
+     mov edx,0x1
+     mov dword ptr [eax],edx
+     nop
+     leave
+     ret
+== MpCons  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     mov eax,0x34  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,dword ptr [ebp-0x4]
+     cmp eax,0x1
+     jne 1211 <hello__mpcons+0x35>
+     mov eax,0x4c  ;.data
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [edx],eax
+     jmp 121d <hello__mpcons+0x41>
+     nop
+     mov eax,0x40  ;.data
+     mov dword ptr [eax],0xffffffff
+     nop
+     leave
+     ret
+== SpinAcq  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     mov dword ptr [ebp-0x4],0x0
+     lea eax,[ebp-0x8]
+     mov dword ptr [ebp-0x8],eax
+     jmp 1236 <hello__spinacq+0x16>
+     nop
+     mov eax,0x34  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,dword ptr [ebp-0x4]
+     test eax,eax
+     je 1235 <hello__spinacq+0x15>
+     mov eax,0x4c  ;.data
+     mov edx,0x40  ;.data
+     mov eax,dword ptr [eax]
+     mov dword ptr [edx],eax
+     nop
+     leave
+     ret
+== TryLock  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x44  ;.data
+     mov dword ptr [eax],0x0
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ecx,0x1
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 1297 <hello__trylock+0x3f>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov eax,dword ptr [ebp-0x8]
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== Lock  PASS  
+     push ebp
+     mov ebp,esp
+     push ebx
+     sub esp,0x10
+     mov dword ptr [ebp-0x8],0x0
+     lea eax,[ebp-0xc]
+     mov dword ptr [ebp-0xc],eax
+     mov eax,0x44  ;.data
+     mov dword ptr [eax],0x0
+     mov edx,0x44  ;.data
+     mov ebx,0x34  ;.data
+     mov eax,dword ptr [edx]
+     mov ecx,0x1
+     lock cmpxchg dword ptr [ebx],ecx
+     mov ecx,eax
+     sete al
+     test al,al
+     jne 12e4 <hello__lock+0x3f>
+     mov dword ptr [edx],ecx
+     movzx eax,al
+     mov dword ptr [ebp-0x8],eax
+     mov eax,dword ptr [ebp-0x8]
+     test eax,eax
+     jne 12f4 <hello__lock+0x4f>
+     nop
+     jmp 12b9 <hello__lock+0x14>
+     nop
+     nop
+     mov ebx,dword ptr [ebp-0x4]
+     leave
+     ret
+== Unlock  PASS  
+     push ebp
+     mov ebp,esp
+     sub esp,0x10
+     lea eax,[ebp-0x4]
+     mov dword ptr [ebp-0x4],eax
+     mov eax,0x4c  ;.data
+     mov eax,dword ptr [eax]
+     mov edx,0x4c  ;.data
+     add eax,0x1
+     mov dword ptr [edx],eax
+     mov eax,0x34  ;.data
+     mov edx,0x0
+     mov dword ptr [eax],edx
+     nop
+     leave
+     ret
